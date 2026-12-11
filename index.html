@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCBA Notice Information 2 — SMT, DIP, Process Flow & NPI Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --healthy: #16a34a;
+      --low: #ea580c;
+      --danger: #dc2626;
+      --zero: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 4px 0;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+    .btn-station {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-station.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .source-tag {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 160px;
+    }
+    .filter-item label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    select, input[type="text"], input[type="date"], textarea {
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 240px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge-healthy { background: #dcfce7; color: #166534; }
+    .badge-low { background: #ffedd5; color: #9a3412; }
+    .badge-zero { background: #f1f5f9; color: #475569; }
+    .badge-rev { background: #dbeafe; color: #1e40af; margin-right: 4px; margin-bottom: 2px; }
+    .badge-info { background: #e0f2fe; color: #075985; }
+    .chart-wrapper {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 460px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: #f8fafc; }
+    tr.selected-row { background: #eff6ff; }
+    .station-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .npi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .photo-thumb {
+      width: 56px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>PCBA Notice Information 2 — Production &amp; Qualification Dashboard</h1>
+        <p class="subtitle">Live .xlsx data &bull; Delete per tab &bull; SMT (S1–S20), DIP (D1–D20), Process Flow Direction &amp; NPI</p>
+      </div>
+      <div class="actions">
+        <span class="source-tag" id="dataSourceLabel">Loaded: v14 Workbook</span>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Upload Updated .xlsx
+          <input type="file" id="xlsxFileInput" accept=".xlsx,.xls" style="display:none;" />
+        </label>
+        <button class="btn" id="resetDefaultBtn">Reset Default</button>
+      </div>
+    </div>
+
+    <!-- Main Tab Navigation -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="smt">SMT Masterlist (S1–S20)</button>
+      <button class="tab-btn" data-tab="dip">DIP Masterlist (D1–D20)</button>
+      <button class="tab-btn" data-tab="pfd">Process Flow Direction</button>
+      <button class="tab-btn" data-tab="npi">NPI &amp; New Line Qual</button>
+    </div>
+
+    <!-- ==================== TAB 1: SMT MASTERLIST ==================== -->
+    <div class="tab-panel active" id="panel-smt">
+      <div class="filter-row">
+        <div class="filter-item">
+          <label for="smtCustFilter">Customer</label>
+          <select id="smtCustFilter"></select>
+        </div>
+        <div class="filter-item">
+          <label for="smtPcbFilter">PCB P/N</label>
+          <select id="smtPcbFilter"></select>
+        </div>
+        <div class="filter-item" style="flex:1; min-width:200px;">
+          <label for="smtSearch">Search Model / SMT P/N / FG P/N</label>
+          <input type="text" id="smtSearch" placeholder="Search model, part number, board..." />
+        </div>
+        <button class="btn" id="smtClearBtn">Clear Filters</button>
+        <button class="btn btn-danger" id="smtDeleteAllBtn">Delete Tab Data</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Total SMT Line Slots</div>
+          <div class="kpi-value" id="smtKpiTotal">0</div>
+          <div class="kpi-sub" id="smtKpiBoards">0 PCBAs matched</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Peak SMT Line Load</div>
+          <div class="kpi-value" id="smtKpiPeak">—</div>
+          <div class="kpi-sub">Highest S1–S20 count</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Active SMT Lines (&gt; 0)</div>
+          <div class="kpi-value" id="smtKpiActive">0 / 20</div>
+          <div class="kpi-sub">Lines with &ge; 1 qualified PCBA</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Lines &ge; Target</div>
+          <div class="kpi-value" id="smtKpiAbove">0 Lines</div>
+          <div class="kpi-sub">Meeting capacity target</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls">
+          <div class="slider-group">
+            <label for="smtSlider"><strong>Target Capacity Benchmark:</strong></label>
+            <input type="range" id="smtSlider" min="0" max="60" value="25" />
+            <span class="badge badge-healthy" id="smtSliderVal">25 Boards</span>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--healthy);"></i> &ge; Target</span>
+            <span><i class="dot" style="background: var(--low);"></i> Below Target</span>
+            <span><i class="dot" style="background: var(--zero);"></i> Unassigned (0)</span>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="smtChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong id="smtLineTitle">SMT Line Summary (S1–S20)</strong>
+          <button class="btn btn-sm" id="smtResetLineBtn" style="display:none;">Show All Lines</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>SMT Line</th>
+              <th>Qualified PCBA Count</th>
+              <th>Variance vs Target</th>
+              <th>Utilization Status</th>
+            </tr>
+          </thead>
+          <tbody id="smtLineBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong id="smtDetailTitle">SMT Masterlist Records</strong>
+          <span class="badge badge-zero" id="smtRowCount">0 PCBAs</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Model</th>
+                <th>PCB Board Name</th>
+                <th>PCB P/N</th>
+                <th>Side</th>
+                <th>SMT P/N</th>
+                <th>DIP P/N</th>
+                <th>FG P/N</th>
+                <th>Lines (S1–S20) &amp; Rev</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="smtDetailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: DIP MASTERLIST (D1–D20) ==================== -->
+    <div class="tab-panel" id="panel-dip">
+      <div class="filter-row">
+        <div class="filter-item">
+          <label for="dipCustFilter">Customer</label>
+          <select id="dipCustFilter"></select>
+        </div>
+        <div class="filter-item">
+          <label for="dipPcbFilter">PCB P/N</label>
+          <select id="dipPcbFilter"></select>
+        </div>
+        <div class="filter-item" style="flex:1; min-width:200px;">
+          <label for="dipSearch">Search Model / DIP P/N / FG P/N</label>
+          <input type="text" id="dipSearch" placeholder="Search model, DIP P/N, FG P/N..." />
+        </div>
+        <button class="btn" id="dipClearBtn">Clear Filters</button>
+        <button class="btn btn-danger" id="dipDeleteAllBtn">Delete Tab Data</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Total DIP Line Slots</div>
+          <div class="kpi-value" id="dipKpiTotal">0</div>
+          <div class="kpi-sub" id="dipKpiBoards">0 PCBAs matched</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Peak DIP Line Load</div>
+          <div class="kpi-value" id="dipKpiPeak">—</div>
+          <div class="kpi-sub">Highest D1–D20 count</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Active DIP Lines (&gt; 0)</div>
+          <div class="kpi-value" id="dipKpiActive">0 / 20</div>
+          <div class="kpi-sub">Lines with &ge; 1 qualified PCBA</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Lines &ge; Target</div>
+          <div class="kpi-value" id="dipKpiAbove">0 Lines</div>
+          <div class="kpi-sub">Meeting capacity target</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls">
+          <div class="slider-group">
+            <label for="dipSlider"><strong>Target Capacity Benchmark:</strong></label>
+            <input type="range" id="dipSlider" min="0" max="60" value="15" />
+            <span class="badge badge-healthy" id="dipSliderVal">15 Boards</span>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--healthy);"></i> &ge; Target</span>
+            <span><i class="dot" style="background: var(--low);"></i> Below Target</span>
+            <span><i class="dot" style="background: var(--zero);"></i> Unassigned (0)</span>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="dipChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong id="dipLineTitle">DIP Line Summary (D1–D20)</strong>
+          <button class="btn btn-sm" id="dipResetLineBtn" style="display:none;">Show All Lines</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>DIP Line</th>
+              <th>Qualified PCBA Count</th>
+              <th>Variance vs Target</th>
+              <th>Utilization Status</th>
+            </tr>
+          </thead>
+          <tbody id="dipLineBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong id="dipDetailTitle">DIP Masterlist Records</strong>
+          <span class="badge badge-zero" id="dipRowCount">0 PCBAs</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Model</th>
+                <th>PCB Board Name</th>
+                <th>PCB P/N</th>
+                <th>Side</th>
+                <th>SMT P/N</th>
+                <th>DIP P/N</th>
+                <th>FG P/N</th>
+                <th>Lines (D1–D20) &amp; Rev</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dipDetailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: PROCESS FLOW DIRECTION ==================== -->
+    <div class="tab-panel" id="panel-pfd">
+      <div class="card">
+        <div class="detail-header">
+          <strong>Process Flow Direction — Station Controls &amp; Filter</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-danger" id="pfdDeleteAllBtn">Delete Tab Data</button>
+          </div>
+        </div>
+
+        <!-- Add Station Button Row -->
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+          <input type="text" id="newStationName" placeholder="New station name (e.g. DIP: Hand Solder)..." style="min-width:230px;" />
+          <button class="btn btn-primary btn-sm" id="addStationBtn">+ Add Station</button>
+        </div>
+
+        <!-- Station Filter Buttons -->
+        <div style="font-size:0.75rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Filter by Station:</div>
+        <div class="station-bar" id="stationFilterBar"></div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-item">
+          <label for="pfdDirFilter">Flow Direction</label>
+          <select id="pfdDirFilter">
+            <option value="ALL">All Directions</option>
+            <option value="Left-to-Right">Left-to-Right</option>
+            <option value="Right-to-Left">Right-to-Left</option>
+            <option value="N/A">N/A</option>
+          </select>
+        </div>
+        <div class="filter-item" style="flex:1; min-width:200px;">
+          <label for="pfdSearch">Search Customer / Model / PCB P/N</label>
+          <input type="text" id="pfdSearch" placeholder="Search model, PCB P/N, customer..." />
+        </div>
+        <button class="btn" id="pfdClearBtn">Clear Filters</button>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong id="pfdTableTitle">Process Flow Direction Table</strong>
+          <span class="badge badge-zero" id="pfdRowCount">0 Rows</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr id="pfdTableHead"></tr>
+            </thead>
+            <tbody id="pfdTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: NPI & NEW LINE QUAL ==================== -->
+    <div class="tab-panel" id="panel-npi">
+      <div class="card">
+        <div class="detail-header">
+          <strong>NPI &amp; New Line Qualification — Entry Template</strong>
+          <button class="btn btn-danger" id="npiDeleteAllBtn">Delete Tab Data</button>
+        </div>
+
+        <div class="npi-grid">
+          <div class="filter-item">
+            <label for="npiModelInput">Model</label>
+            <input type="text" id="npiModelInput" placeholder="e.g. Teton2, YV4, C2195" />
+          </div>
+          <div class="filter-item">
+            <label for="npiPcbInput">PCB P/N</label>
+            <input type="text" id="npiPcbInput" placeholder="e.g. 23X55-1" />
+          </div>
+          <div class="filter-item">
+            <label for="npiLineInput">Line</label>
+            <input type="text" id="npiLineInput" placeholder="e.g. S6 or D2" />
+          </div>
+          <div class="filter-item">
+            <label for="npiDateInput">Build Date</label>
+            <input type="date" id="npiDateInput" />
+          </div>
+          <div class="filter-item">
+            <label for="npiStatusInput">Status</label>
+            <select id="npiStatusInput">
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Qual">Pending Qual</option>
+              <option value="Conditional">Conditional</option>
+              <option value="Done">Done</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="npiPhotoInput">Attach Photo</label>
+            <input type="file" id="npiPhotoInput" accept="image/*" />
+          </div>
+        </div>
+
+        <div class="filter-item" style="margin-bottom:12px;">
+          <label for="npiRemarkInput">Remark</label>
+          <textarea id="npiRemarkInput" rows="2" placeholder="Enter qualification notes, BOM/rev details, findings..."></textarea>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="npiAddBtn">+ Save NPI / Line Qual Entry</button>
+          <span id="npiPhotoPreviewName" style="font-size:0.82rem; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-item">
+          <label for="npiStatusFilter">View Status</label>
+          <select id="npiStatusFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending Qual">Pending Qual</option>
+            <option value="Conditional">Conditional</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+        <div class="filter-item" style="flex:1; min-width:200px;">
+          <label for="npiSearch">Search Model / PCB P/N / Line / Remark</label>
+          <input type="text" id="npiSearch" placeholder="Search model, PCB P/N, line, remark..." />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="detail-header">
+          <strong>NPI &amp; New Line Qualification Records</strong>
+          <span class="badge badge-zero" id="npiRowCount">0 Records</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>PCB P/N</th>
+                <th>Line</th>
+                <th>Build Date</th>
+                <th>Status</th>
+                <th>Remark</th>
+                <th>Photo</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="npiTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="photoModal" onclick="this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:999; align-items:center; justify-content:center; padding:20px;">
+    <img id="photoModalImg" src="" alt="Attached NPI Photo" style="max-width:90%; max-height:85vh; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.4);" />
+  </div>
+
+  <script>
+    const STORAGE_KEY = "pcba_notice_2_dashboard_v15";
+    const DEFAULT_SEED = {"smt": [{"id": "smt-1", "customer": "Amber", "model": "Hornet", "board": "CARD HORNET 16 RISER PERICOM (S)", "pcb": "19W79-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04102.M007", "dipPn": "B55.04102.0007", "fgPn": "B91.04110.0005", "panel": 2, "lines": {"S4": "C"}}, {"id": "smt-2", "customer": "Amber", "model": "Hornet", "board": "BOARD HORNET 16 HDD BP BOARD (S)", "pcb": "19W80-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04103.M002", "dipPn": "B55.04103.0002", "fgPn": "B91.04110.0006", "panel": 2, "lines": {"S4": "C"}}, {"id": "smt-3", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D26.M001", "dipPn": "B55.10D29.0001", "fgPn": "B91.10D10.0007", "panel": 1, "lines": {"S1": "C"}}, {"id": "smt-4", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D31.M001", "dipPn": "B55.10D34.0001", "fgPn": "B91.10D10.000Q", "panel": 1, "lines": {"S1": "F", "S2": "E", "S3": "E", "S4": "E", "S5": "E", "S6": "E"}}, {"id": "smt-5", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D32.M001", "dipPn": "B55.10D35.0001", "fgPn": "B91.10D10.000R", "panel": 1, "lines": {"S1": "F", "S2": "E", "S3": "E", "S4": "E", "S5": "E", "S6": "E", "S7": "C", "S12": "C"}}, {"id": "smt-6", "customer": "Amber", "model": "Teton2", "board": "TETON2 NEW HN IO OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D41.M001", "dipPn": "B55.10D44.0001", "fgPn": "B91.10D10.001N", "panel": 1, "lines": {"S1": "C", "S5": "A", "S7": "C", "S12": "C"}}, {"id": "smt-7", "customer": "Amber", "model": "Teton2", "board": "TETON2 NEW HN IO OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D3Z.M001", "dipPn": "B55.10D43.0001", "fgPn": "B91.10D10.001M", "panel": 1, "lines": {"S1": "C", "S7": "C"}}, {"id": "smt-8", "customer": "Amber", "model": "Teton2", "board": "TETON2 MP HN IO OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D4D.M001", "dipPn": "B55.10D4G.0001", "fgPn": "B91.10D10.0023", "panel": 1, "lines": {"S12": "B"}}, {"id": "smt-9", "customer": "Amber", "model": "Teton2", "board": "TETON2 MP HN IO OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D4C.M001", "dipPn": "B55.10D4F.0001", "fgPn": "B91.10D10.0022", "panel": 1, "lines": {"S12": "B"}}, {"id": "smt-10", "customer": "Amber", "model": "Teton2", "board": "MP HN IO BOARD OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D3Z.M001", "dipPn": "B55.10D43.0001", "fgPn": "B91.10D10.0026", "panel": 1, "lines": {"S12": "B", "S14": "B"}}, {"id": "smt-11", "customer": "Amber", "model": "Teton2", "board": "MP HN IO BOARD OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D41.M001", "dipPn": "B55.10D44.0001", "fgPn": "B91.10D10.0027", "panel": 1, "lines": {"S7": "B", "S10": "B", "S12": "B", "S14": "B", "S16": "A"}}, {"id": "smt-12", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE TI_TN", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D21.M001", "dipPn": "B55.10D24.0001", "fgPn": "B91.10D10.0004", "panel": 4, "lines": {"S1": "D", "S2": "D", "S3": "D", "S4": "D", "S5": "D", "S6": "D"}}, {"id": "smt-13", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE TI_MY", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D34.M001", "dipPn": "B55.10D37.0001", "fgPn": "B91.10D10.000T", "panel": 4, "lines": {"S1": "F", "S2": "F", "S3": "D", "S4": "F", "S5": "E", "S6": "D", "S7": "A", "S12": "A"}}, {"id": "smt-14", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE MPS_MY", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D35.M001", "dipPn": "B55.10D38.0001", "fgPn": "B91.10D10.000U", "panel": 4, "lines": {"S1": "E", "S2": "F", "S3": "D", "S4": "E", "S5": "E", "S6": "D", "S7": "A", "S12": "A"}}, {"id": "smt-15", "customer": "Amber", "model": "Teton2", "board": "CARD TETON2 MP JBOG RISER CARD (S)", "pcb": "23X15-1", "pcbRev": "25X06-1", "side": "Top", "smtPn": "B55.10D27.M001", "dipPn": "B55.10D2A.0001", "fgPn": "B91.10D10.0008", "panel": 4, "lines": {"S1": "C", "S2": "C", "S3": "C", "S4": "C", "S5": "C", "S6": "C"}}, {"id": "smt-16", "customer": "Amber", "model": "Teton2", "board": "CARD TETON2 MP JBOG RISER CARD (S)", "pcb": "23X15-1", "pcbRev": "25X06-1", "side": "Top", "smtPn": "B55.10D38.M001", "dipPn": "B55.10D3B.0001", "fgPn": "B91.10D10.000X", "panel": 4, "lines": {"S1": "F", "S2": "E", "S3": "E", "S4": "F", "S5": "E", "S6": "E"}}, {"id": "smt-17", "customer": "Amber", "model": "Teton2PDS", "board": "TETON2PDS MP SWITCH FRONT PANEL BOARD_S1(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X2S.M001", "dipPn": "B55.11X2S.0001", "fgPn": "B91.11X10.0003", "panel": 1, "lines": {"S13": "C", "S16": "C"}}, {"id": "smt-18", "customer": "Amber", "model": "Teton2PDS", "board": "TETON2PDS MP SWITCH K2V5 RISER CARD(WYMY)", "pcb": "25X26-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X2V.M001", "dipPn": "B55.11X2V.0001", "fgPn": "B91.11X10.0006", "panel": 7, "lines": {"S13": "B", "S14": "A", "S16": "B"}}, {"id": "smt-19", "customer": "Amber", "model": "Teton2PDS", "board": "T2PDS MP SMALL SWITCH BOARD(WYMY)", "pcb": "25W13-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X3A.M001", "dipPn": "B55.11X3A.0001", "fgPn": "B91.11X10.000B", "panel": 1, "lines": {"S14": "B", "S15": "B"}}, {"id": "smt-20", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S1(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X5H.M001", "dipPn": "B55.11X5H.0001", "fgPn": "B91.11X10.0012", "panel": 1, "lines": {"S16": "A"}}, {"id": "smt-21", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S1_V3(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X74.M001", "dipPn": "B55.11X74.0001", "fgPn": "B91.11X10.0025", "panel": 1, "lines": {"S13": "A", "S16": "A"}}, {"id": "smt-22", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S1_BR1(MY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X7D.M001", "dipPn": "B55.11X7D.0001", "fgPn": "B91.11X10.002C", "panel": 1, "lines": {"S1": "A", "S13": "A"}}, {"id": "smt-23", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S1_BR2(MY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X7E.M001", "dipPn": "B55.11X7E.0001", "fgPn": "B91.11X10.002D", "panel": 1, "lines": {"S13": "A"}}, {"id": "smt-24", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S2(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X5K.M001", "dipPn": "B55.11X5K.0001", "fgPn": "B91.11X10.0014", "panel": 1, "lines": {}}, {"id": "smt-25", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH FPB_S1(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X5Y.M001", "dipPn": "B55.11X5Y.0001", "fgPn": "B91.11X10.001D", "panel": 1, "lines": {"S13": "A"}}, {"id": "smt-26", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SWITCH K2V4 RISER CARD_(WYMY)", "pcb": "26X15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X4S.M001", "dipPn": "B55.11X4S.0001", "fgPn": "B91.11X10.000V", "panel": 7, "lines": {"S2": "A", "S11": "A", "S13": "A", "S15": "A", "S16": "A"}}, {"id": "smt-27", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP SW K2V4 RISER CARD_2ND BR_MY", "pcb": "26X15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X7J.M001", "dipPn": "B55.11X7J.0001", "fgPn": "B91.11X10.002E", "panel": 1, "lines": {"S16": "A"}}, {"id": "smt-28", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1 BOM1_25W15-1M_MY", "pcb": "25W15-1M", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X4E.M001", "dipPn": "B55.11X4E.0001", "fgPn": "B91.11X10.000M", "panel": 2, "lines": {"S14": "A", "S15": "A"}}, {"id": "smt-29", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_10UF_25W15-1M_MY", "pcb": "25W15-1M", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X78.M001", "dipPn": "B55.11X78.0001", "fgPn": "B91.11X10.0029", "panel": 1, "lines": {"S14": "A", "S15": "A"}}, {"id": "smt-30", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_10UF_25W15-1M_MY", "pcb": "25W15-1M", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X6J.M001", "dipPn": "B55.11X6J.0001", "fgPn": "B91.11X10.001P", "panel": 1, "lines": {"S15": "A"}}, {"id": "smt-31", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_4.7UF_25W15-1M_M", "pcb": "25W15-1M", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X6M.M001", "dipPn": "B55.11X6M.0001", "fgPn": "B91.11X10.001S", "panel": 1, "lines": {"S15": "A"}}, {"id": "smt-32", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1 BOM1_25W15-1_MY", "pcb": "25W15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X6U.M001", "dipPn": "B55.11X6U.0001", "fgPn": "B91.11X10.0021", "panel": 1, "lines": {"S14": "A", "S15": "A"}}, {"id": "smt-33", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_10UF_25W15-1_MY", "pcb": "25W15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X77.M001", "dipPn": "B55.11X77.0001", "fgPn": "B91.11X10.0028", "panel": 1, "lines": {"S14": "A", "S15": "A"}}, {"id": "smt-34", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_4.7UF_25W15-1_MY", "pcb": "25W15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X5T.M001", "dipPn": "B55.11X5T.0001", "fgPn": "B91.11X10.001A", "panel": 1, "lines": {"S15": "A"}}, {"id": "smt-35", "customer": "Amber", "model": "T3PDS", "board": "T3PDS MP 12V SC2 SWB_S1_10UF_25W15-1_MY", "pcb": "25W15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X6F.M001", "dipPn": "B55.11X6F.0001", "fgPn": "B91.11X10.001L", "panel": 1, "lines": {"S15": "A"}}, {"id": "smt-36", "customer": "Amber", "model": "Teton3", "board": "T3P MP-P JBOG RISER CARD_MY", "pcb": "25X27-1A", "pcbRev": "1A", "side": "Top/Bottom", "smtPn": "B55.11U0L.M001", "dipPn": "B55.11U0L.0001", "fgPn": "B91.11U10.0002", "panel": 4, "lines": {"S2": "B", "S15": "B"}}, {"id": "smt-37", "customer": "Amber", "model": "Teton3", "board": "T3P MP JBOG RISER CARD_MY (25X27-1)", "pcb": "25X27-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11U0T.M001", "dipPn": "B55.11U0T.0001", "fgPn": "B91.11U10.0006", "panel": 4, "lines": {"S2": "B", "S15": "A"}}, {"id": "smt-38", "customer": "Amber", "model": "T3M", "board": "T3M MP BB RISER CARD_S1 (WYMY)", "pcb": "25X06-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0H.M001", "dipPn": "B55.12N0H.0001", "fgPn": "B91.12N10.0008", "panel": 30, "lines": {"S13": "A", "S17": "A"}}, {"id": "smt-39", "customer": "Amber", "model": "T3M", "board": "MB T3M MP CPU BOARD_APH_S1 (WYMY)", "pcb": "24W14-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0C.M001", "dipPn": "B55.12N0C.0001", "fgPn": "B91.12N10.0002", "panel": 10, "lines": {"S16": "A"}}, {"id": "smt-40", "customer": "Amber", "model": "T3M", "board": "T3M MP BMC MODULE_INFINION TPM (WYMY)", "pcb": "25X15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0G.M001", "dipPn": "B55.12N0G.0001", "fgPn": "B91.12N10.0006", "panel": 12, "lines": {"S13": "C", "S14": "C", "S17": "C"}}, {"id": "smt-41", "customer": "Amber", "model": "T3M", "board": "T3M MP BMC MODULE_STM TPM (WYMY)", "pcb": "25X15-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0M.M001", "dipPn": "B55.12N0M.0001", "fgPn": "B91.12N10.000C", "panel": 12, "lines": {"S5": "B", "S13": "C", "S14": "C", "S17": "C"}}, {"id": "smt-42", "customer": "Amber", "model": "T3M", "board": "T3M MP SWITCH BOARD_OSP_S1(WYMY)", "pcb": "26W00-1M", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0P.M001", "dipPn": "B55.12N0P.0001", "fgPn": "B91.12N10.000H", "panel": 2, "lines": {}}, {"id": "smt-43", "customer": "Amber", "model": "T3M", "board": "T3M MP SWITCH BOARD_ENIG_S1(WYMY)", "pcb": "26W00-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0Q.M001", "dipPn": "B55.12N0Q.0001", "fgPn": "B91.12N10.000M", "panel": 2, "lines": {"S15": "A"}}, {"id": "smt-44", "customer": "Amber", "model": "T3M", "board": "T3M MP UC MODULE (WYMY)", "pcb": "25Y06-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0K.M001", "dipPn": "B55.12N0K.0001", "fgPn": "B91.12N10.000A", "panel": 48, "lines": {"S6": "A", "S13": "A", "S17": "A"}}, {"id": "smt-45", "customer": "Amber", "model": "T3M", "board": "T3M MP SWITCH K2V5 RISER CARD(WYMY)", "pcb": "25X26-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X2V.M001", "dipPn": "B55.11X2V.0001", "fgPn": "B91.12N10.000K", "panel": 1, "lines": {"S17": "A"}}, {"id": "smt-46", "customer": "Amber", "model": "T3M", "board": "T3M MP SWITCH FPB_S1(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.12N0R.M001", "dipPn": "B55.12N0R.0001", "fgPn": "B91.12N10.000G", "panel": 1, "lines": {"S17": "A"}}, {"id": "smt-47", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA LAVI MB S0(S)_WYMY", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170B.M001", "dipPn": "B55.1170B.0001", "fgPn": "B91.11710.0004", "panel": 1, "lines": {"S1": "E", "S2": "C", "S3": "C", "S4": "C", "S5": "C", "S6": "C", "S12": "B"}}, {"id": "smt-48", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S1_WYMY", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170B.M002", "dipPn": "B55.1170B.0002", "fgPn": "B91.11710.0005", "panel": 1, "lines": {"S1": "C", "S12": "B"}}, {"id": "smt-49", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S1_WYMY_KC LBL", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.11714.M001", "dipPn": "B55.11714.0001", "fgPn": "B91.11710.0017", "panel": 1, "lines": {"S1": "A", "S12": "A"}}, {"id": "smt-50", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S0_WYMY_KC LBL", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.11713.M001", "dipPn": "B55.11713.0001", "fgPn": "B91.11710.0016", "panel": 1, "lines": {"S1": "A", "S12": "A"}}, {"id": "smt-51", "customer": "Amber", "model": "Nanaka", "board": "BOARD NANAKA PDB S0(S)_WYMY", "pcb": "24X33-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170D.M001", "dipPn": "B55.1170D.0001", "fgPn": "B91.11710.000A", "panel": 2, "lines": {"S2": "D", "S7": "B", "S10": "C", "S12": "C", "S16": "A"}}, {"id": "smt-52", "customer": "Amber", "model": "Nanaka", "board": "NANAKA MP PDB S1_WYMY", "pcb": "24X33-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170D.M002", "dipPn": "B55.1170D.0002", "fgPn": "B91.11710.000B", "panel": 1, "lines": {"S2": "A", "S10": "B", "S12": "C", "S16": "A"}}, {"id": "smt-53", "customer": "Amber", "model": "Nanaka", "board": "NANAKA MP K2V6 RISER CARD S0_WYMY", "pcb": "26X20-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.1171N.M001", "dipPn": "B55.1171N.0001", "fgPn": "B91.11710.001H", "panel": 4, "lines": {"S1": "A"}}, {"id": "smt-54", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD INFINION+WUS MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0M.S001", "dipPn": "B55.11N0M.D001", "fgPn": "B81.11N10.000M", "panel": 24, "lines": {"S2": "A"}}, {"id": "smt-55", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD INFINION+GCE MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0N.S001", "dipPn": "B55.11N0N.D001", "fgPn": "B81.11N10.000N", "panel": 1, "lines": {"S2": "A"}}, {"id": "smt-56", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD STM+WUS MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0P.S001", "dipPn": "B55.11N0P.D001", "fgPn": "B81.11N10.000P", "panel": 1, "lines": {"S2": "A"}}, {"id": "smt-57", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD STM+GCE MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0Q.S001", "dipPn": "B55.11N0Q.D001", "fgPn": "B81.11N10.000Q", "panel": 1, "lines": {"S2": "A"}}, {"id": "smt-58", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP TPM CARD INFINION WYMY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N1A.M001", "dipPn": "B55.11N1A.0001", "fgPn": "B91.11N10.000K", "panel": 24, "lines": {"S1": "B", "S2": "B", "S4": "B", "S9": "A", "S12": "A"}}, {"id": "smt-59", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP TPM CARD STM WYMY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N1B.M001", "dipPn": "B55.11N1B.0001", "fgPn": "B91.11N10.000L", "panel": 24, "lines": {"S1": "C", "S2": "B", "S4": "B", "S9": "A"}}, {"id": "smt-60", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD DIO+WUS MY", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0F.S001", "dipPn": "B55.11N0F.D001", "fgPn": "B81.11N10.000F", "panel": 3, "lines": {"S1": "A"}}, {"id": "smt-61", "customer": "Amber", "model": "Goshin Bansai", "board": "BOARD GOSHIN FBP DIODES+HAN MY (S)", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0G.S001", "dipPn": "B55.11N0G.D001", "fgPn": "B81.11N10.000G", "panel": 1, "lines": {"S1": "A"}}, {"id": "smt-62", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM INF", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0Y.M001", "dipPn": "B55.11N0Y.0001", "fgPn": "B91.11N10.0008", "panel": 1, "lines": {"S1": "B", "S7": "C", "S12": "B"}}, {"id": "smt-63", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM STM", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N17.M001", "dipPn": "B55.11N17.0001", "fgPn": "B91.11N10.000G", "panel": 1, "lines": {"S1": "B", "S7": "B", "S12": "B"}}, {"id": "smt-64", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM INF 1.1", "pcb": "25Y02-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N42.M001", "dipPn": "B55.11N42.0001", "fgPn": "B91.11N10.0025", "panel": 1, "lines": {"S11": "A", "S16": "B"}}, {"id": "smt-65", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM STM 1.1", "pcb": "25Y02-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3G.M001", "dipPn": "B55.11N3G.0001", "fgPn": "B91.11N10.001M", "panel": 1, "lines": {"S11": "A", "S15": "A", "S16": "B"}}, {"id": "smt-66", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD TI+WUS MY", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0D.S001", "dipPn": "B55.11N0D.D001", "fgPn": "B81.11N10.000D", "panel": 3, "lines": {"S1": "A"}}, {"id": "smt-67", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD TI+HAN MY", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0E.S001", "dipPn": "B55.11N0E.D001", "fgPn": "B81.11N10.000E", "panel": 1, "lines": {"S1": "A"}}, {"id": "smt-68", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY +TPM STM", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N16.M001", "dipPn": "B55.11N16.0001", "fgPn": "B91.11N10.000F", "panel": 1, "lines": {"S1": "A", "S12": "B"}}, {"id": "smt-69", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY+TPM INF V1.1", "pcb": "25Y01-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3X.M001", "dipPn": "B55.11N3X.0001", "fgPn": "B91.11N10.001G", "panel": 1, "lines": {"S11": "A", "S15": "A", "S16": "B"}}, {"id": "smt-70", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY+TPM STM V1.1", "pcb": "25Y01-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3Z.M001", "dipPn": "B55.11N3Z.0001", "fgPn": "B91.11N10.0023", "panel": 1, "lines": {"S11": "A", "S16": "B"}}, {"id": "smt-71", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN M.2 INTERPOSER WUS MY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0K.S001", "dipPn": "B55.11N0K.D001", "fgPn": "B81.11N10.000K", "panel": 2, "lines": {"S2": "A"}}, {"id": "smt-72", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN M.2 INTERPOSER HAN MY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0L.S001", "dipPn": "B55.11N0L.D001", "fgPn": "B81.11N10.000L", "panel": 1, "lines": {"S2": "A"}}, {"id": "smt-73", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP M.2 INTERPOSER INF WYMY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N11.M001", "dipPn": "B55.11N11.0001", "fgPn": "B91.11N10.000A", "panel": 1, "lines": {"S1": "C", "S2": "A", "S12": "C"}}, {"id": "smt-74", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP M.2 INTERPOSER TI WYMY V1.1", "pcb": "25Y04-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3R.M001", "dipPn": "B55.11N3R.0001", "fgPn": "B91.11N10.001X", "panel": 1, "lines": {"S1": "B", "S2": "B", "S5": "A", "S7": "A", "S9": "A"}}, {"id": "smt-75", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN REAR BACKPLANE BOARD WUS MY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0H.S001", "dipPn": "B55.11N0H.D001", "fgPn": "B81.11N10.000H", "panel": 2, "lines": {"S2": "A"}}, {"id": "smt-76", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN REAR BACKPLANE BOARD HAN MY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0J.S001", "dipPn": "B55.11N0J.D001", "fgPn": "B81.11N10.000J", "panel": 1, "lines": {}}, {"id": "smt-77", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP REAR BACKPLANE BOARD WYMY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0Z.M001", "dipPn": "B55.11N0Z.0001", "fgPn": "B91.11N10.0009", "panel": 1, "lines": {"S1": "C", "S2": "C", "S4": "B"}}, {"id": "smt-78", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP RBP BOARD WYMY V1.1", "pcb": "25Y05-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3L.M001", "dipPn": "B55.11N3L.0001", "fgPn": "B91.11N10.001S", "panel": 1, "lines": {"S1": "A", "S2": "B", "S7": "A"}}, {"id": "smt-79", "customer": "Fiona", "model": "GC", "board": "BOARD GC FDPB 20X055-1 BOM3 WYMY S", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01G", "dipPn": "B55.04907.001G", "fgPn": "B91.04910.013T", "panel": 1, "lines": {"S3": "A", "S5": "F", "S6": "B"}}, {"id": "smt-80", "customer": "Fiona", "model": "GC", "board": "BOARD GC FDPB 20X055-1 BOM2 WYMY S", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01F", "dipPn": "B55.04907.001F", "fgPn": "B91.04910.013S", "panel": 1, "lines": {"S5": "F", "S6": "D"}}, {"id": "smt-81", "customer": "Fiona", "model": "GC", "board": "GC CR7 FDPB 20X055-1 2ND B2 MY HSC1281", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01J", "dipPn": "B55.04907.001J", "fgPn": "B91.04910.013Z", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-82", "customer": "Fiona", "model": "GC", "board": "GC CR7 FDPB 20X055-1 MAIN B3 MY HSC1281", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01K", "dipPn": "B55.04907.001K", "fgPn": "B91.04910.0147", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-83", "customer": "Fiona", "model": "GC", "board": "BOARD GC RDPB 20X054-1 BOM2 WYMY S", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01F", "dipPn": "B55.04908.001F", "fgPn": "B91.04910.013P", "panel": 1, "lines": {"S5": "G", "S6": "G"}}, {"id": "smt-84", "customer": "Fiona", "model": "GC", "board": "BOARD GC RDPB 20X054-1 BOM3 WYMY S", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01G", "dipPn": "B55.04908.001G", "fgPn": "B91.04910.013Q", "panel": 1, "lines": {"S5": "G", "S6": "G"}}, {"id": "smt-85", "customer": "Fiona", "model": "GC", "board": "GC CR7 RDPB 20X054-1 2ND B2 MY HSC1281", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01J", "dipPn": "B55.04908.001J", "fgPn": "B91.04910.0142", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-86", "customer": "Fiona", "model": "GC", "board": "GC CR7 RDPB 20X054-1 MAIN B3 MY HSC1281", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01K", "dipPn": "B55.04908.001K", "fgPn": "B91.04910.0148", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-87", "customer": "Fiona", "model": "GC 2.0", "board": "GC2 FDPB 25X50-1 BOM1 WYMY", "pcb": "25X50-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11K0G.M001", "dipPn": "B55.11K0G.0001", "fgPn": "B91.11K10.0001", "panel": 1, "lines": {"S5": "A"}}, {"id": "smt-88", "customer": "Fiona", "model": "GC 2.0", "board": "GC2 FDPB 25X50-1 MPS BOM 1 MY", "pcb": "25X50-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11K0G.M004", "dipPn": "B55.11K0G.0004", "fgPn": "B91.11K10.000L", "panel": 1, "lines": {"S5": "A", "S6": "A"}}, {"id": "smt-89", "customer": "Fiona", "model": "GC 2.0", "board": "GC2 RDPB 25X51-1 BOM1 WYMY", "pcb": "25X51-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11K0H.M001", "dipPn": "B55.11K0H.0001", "fgPn": "B91.11K10.0002", "panel": 1, "lines": {"S6": "A"}}, {"id": "smt-90", "customer": "Fiona", "model": "GC 2.0", "board": "GC2 RDPB 25X51-1 MPS BOM 1 MY", "pcb": "25X51-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11K0H.M004", "dipPn": "B55.11K0H.0004", "fgPn": "B91.11K10.000Q", "panel": 1, "lines": {"S5": "A", "S6": "A"}}, {"id": "smt-91", "customer": "Fiona", "model": "GC 2.0", "board": "GC2 PTB 25X05-2/-3 ADI BOM 1 MY", "pcb": "25X05-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.11K0K.M005", "dipPn": "B55.11K0K.0005", "fgPn": "B91.11K10.000A", "panel": 2, "lines": {"S6": "A"}}, {"id": "smt-92", "customer": "Fiona", "model": "Halfdome", "board": "MB HD MP ADM1278 RNS_WYMY(S)", "pcb": "22Y008-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0A.M00D", "dipPn": "B55.04U0A.000D", "fgPn": "B91.04U10.000V", "panel": 2, "lines": {"S5": "C"}}, {"id": "smt-93", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BB ADM1278 MAX MAX_WYMY(S)", "pcb": "20X074-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0B.M005", "dipPn": "B55.04U0B.000D", "fgPn": "B91.04U10.0013", "panel": 1, "lines": {"S1": "C", "S5": "C", "S6": "C"}}, {"id": "smt-94", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BB MPS5990 MPSREE MPS_WYMY(S)", "pcb": "20X074-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0B.M008", "dipPn": "B55.04U0B.0008", "fgPn": "B91.04U10.0016", "panel": 1, "lines": {"S6": "F"}}, {"id": "smt-95", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BIOS TPM_WYMY(S)", "pcb": "15742-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0M.M001", "dipPn": "B55.04U0M.0001", "fgPn": "B91.04U10.0017", "panel": 20, "lines": {"S1": "E", "S5": "E"}}, {"id": "smt-96", "customer": "Fiona", "model": "Halfdome", "board": "BOARD YV3.5 MP BMC TPM_WYMY(S)", "pcb": "15742-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04G3R.M001", "dipPn": "B55.04G3R.0001", "fgPn": "B91.04G10.0021", "panel": 20, "lines": {"S1": "E", "S2": "C", "S4": "E", "S5": "E"}}, {"id": "smt-97", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 LOTES MPS WYMY(S)", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00P", "dipPn": "B55.10H0F.000P", "fgPn": "B91.10H10.0022", "panel": 2, "lines": {"S6": "D", "S9": "D", "S10": "C", "S11": "C"}}, {"id": "smt-98", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 ASTL FOX RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00M", "dipPn": "B55.10H0F.000M", "fgPn": "B91.10H10.001Z", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-99", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 ASTL FOX RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00Q", "dipPn": "B55.10H0F.000Q", "fgPn": "B91.10H10.0023", "panel": 1, "lines": {"S6": "D", "S9": "D", "S11": "D"}}, {"id": "smt-100", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 26 SD T1 ASTL LOTES MPS (S) WY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00U", "dipPn": "B55.10H0F.000U", "fgPn": "B91.10H10.0038", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-101", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 26 SD T2 ASTL LOTES MPS (S) WY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00T", "dipPn": "B55.10H0F.000T", "fgPn": "B91.10H10.0037", "panel": 1, "lines": {"S6": "C", "S9": "C", "S10": "C", "S11": "C"}}, {"id": "smt-102", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOXCONN MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M011", "dipPn": "B55.10H0F.0011", "fgPn": "B91.10H10.003E", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-103", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 ASTL FOXCONN MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M013", "dipPn": "B55.10H0F.0013", "fgPn": "B91.10H10.003G", "panel": 1, "lines": {"S6": "C", "S9": "C", "S10": "A", "S11": "C"}}, {"id": "smt-104", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 LOTES MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00L", "dipPn": "B55.10H0F.000L", "fgPn": "B91.10H10.001Y", "panel": 1, "lines": {"S6": "C", "S9": "C", "S10": "A", "S11": "C"}}, {"id": "smt-105", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 ASTL FOXCONN MPS SYE W", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1W.M001", "dipPn": "B55.10H1W.0001", "fgPn": "B91.10H10.003Y", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-106", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOXCONN MPS SYE W", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1U.M001", "dipPn": "B55.10H1U.0001", "fgPn": "B91.10H10.003W", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-107", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOX RNS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1V.M001", "dipPn": "B55.10H1V.0001", "fgPn": "B91.10H10.003X", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-108", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 FOXCONN RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00K", "dipPn": "B55.10H0F.000K", "fgPn": "B91.10H10.001X", "panel": 1, "lines": {"S6": "C", "S9": "C", "S11": "C"}}, {"id": "smt-109", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 LOTES MPS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1X.M001", "dipPn": "B55.10H1X.0001", "fgPn": "B91.10H10.003Z", "panel": 1, "lines": {"S6": "C", "S9": "C"}}, {"id": "smt-110", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 LOTES MPS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1Y.M001", "dipPn": "B55.10H1Y.0001", "fgPn": "B91.10H10.0041", "panel": 1, "lines": {"S9": "C", "S11": "C"}}, {"id": "smt-111", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 FOXCONN RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00N", "dipPn": "B55.10H0F.000N", "fgPn": "B91.10H10.0021", "panel": 1, "lines": {"S10": "C", "S11": "A"}}, {"id": "smt-112", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T1 ASTL MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M00G", "dipPn": "B55.10H22.000G", "fgPn": "B91.10H10.0054", "panel": 1, "lines": {"S9": "B", "S10": "A"}}, {"id": "smt-113", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T2 ASTL MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M008", "dipPn": "B55.10H22.0008", "fgPn": "B91.10H10.004V", "panel": 1, "lines": {"S9": "B", "S10": "A", "S11": "A"}}, {"id": "smt-114", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T1 RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M00A", "dipPn": "B55.10H22.000A", "fgPn": "B91.10H10.004X", "panel": 1, "lines": {"S10": "A", "S11": "B"}}, {"id": "smt-115", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T2 RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M002", "dipPn": "B55.10H22.0002", "fgPn": "B91.10H10.004P", "panel": 1, "lines": {"S10": "A", "S11": "B"}}, {"id": "smt-116", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T1 MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M00C", "dipPn": "B55.10H22.000C", "fgPn": "B91.10H10.004Z", "panel": 1, "lines": {"S10": "A"}}, {"id": "smt-117", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MPCR SD T2 MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H22.M004", "dipPn": "B55.10H22.0004", "fgPn": "B91.10H10.004R", "panel": 1, "lines": {"S10": "A"}}, {"id": "smt-118", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 BIOS TPM INF WYMY(S)", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M007", "dipPn": "B55.10H0M.0007", "fgPn": "B91.10H10.002H", "panel": 20, "lines": {"S4": "D"}}, {"id": "smt-119", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 BIOS TPM INF", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M004", "dipPn": "B55.10H0M.0004", "fgPn": "B91.10H0M.M004", "panel": 1, "lines": {"S4": "B"}}, {"id": "smt-120", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 BMC TPM INF WYMY", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M009", "dipPn": "B55.10H0M.0009", "fgPn": "B91.10H10.002L", "panel": 1, "lines": {"S9": "C"}}, {"id": "smt-121", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR BMC TPM NUVOTON WYMY", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0F.M01B", "dipPn": "B55.10H0F.001B", "fgPn": "B91.10H10.004K", "panel": 1, "lines": {"S9": "C"}}, {"id": "smt-122", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 FIO WYMY(S)", "pcb": "22X041-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.10H0L.M003", "dipPn": "B55.10H0L.0003", "fgPn": "B91.10H10.002G", "panel": 20, "lines": {"S4": "C"}}, {"id": "smt-123", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 WF MAXIM INF WYMY(S)", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0G.M007", "dipPn": "B55.10H0G.0007", "fgPn": "B91.10H10.0024", "panel": 2, "lines": {"S5": "B", "S7": "B", "S9": "B", "S11": "B"}}, {"id": "smt-124", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 WF MAXIM MPS WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0G.M008", "dipPn": "B55.10H0G.0008", "fgPn": "B91.10H10.0025", "panel": 2, "lines": {"S5": "B", "S7": "B", "S9": "B", "S11": "B"}}, {"id": "smt-125", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM MPS SYE WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1Z.M001", "dipPn": "B55.10H1Z.0001", "fgPn": "B91.10H10.0042", "panel": 1, "lines": {"S5": "B", "S7": "B", "S9": "B", "S11": "B"}}, {"id": "smt-126", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM INF SYE WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M001", "dipPn": "B55.10H21.0001", "fgPn": "B91.10H10.0043", "panel": 1, "lines": {}}, {"id": "smt-127", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM INF W+D WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M004", "dipPn": "B55.10H21.0004", "fgPn": "B91.10H10.0046", "panel": 1, "lines": {"S11": "B"}}, {"id": "smt-128", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM MPS W+D WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M005", "dipPn": "B55.10H21.0005", "fgPn": "B91.10H10.0047", "panel": 1, "lines": {"S11": "B"}}, {"id": "smt-129", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR WF 3RD SOURCE INF WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M008", "dipPn": "B55.10H0N.0008", "fgPn": "B91.10H10.004C", "panel": 1, "lines": {"S11": "B"}}, {"id": "smt-130", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR WF 3RD SOURCE MPS WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M009", "dipPn": "B55.10H0M.000E", "fgPn": "B91.10H10.004D", "panel": 1, "lines": {"S7": "A", "S11": "B"}}, {"id": "smt-131", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF W/O ASIC WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H25.M001", "dipPn": "B55.10H25.0001", "fgPn": "B91.10H10.005C", "panel": 1, "lines": {"S7": "A"}}, {"id": "smt-132", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 MEDUSA FLEX A1272M5990(S)", "pcb": "22X047-1M", "pcbRev": "1M", "side": "Top/Bottom", "smtPn": "B55.10H0J.M00H", "dipPn": "B55.10H0J.000H", "fgPn": "B91.10H10.002C", "panel": 2, "lines": {"S5": "B"}}, {"id": "smt-133", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 FAN MAX TILED(NXP) MA (S)", "pcb": "22X046-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0H.M00C", "dipPn": "B55.10H0H.000C", "fgPn": "B91.10H10.0029", "panel": 6, "lines": {"S4": "D"}}, {"id": "smt-134", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 FAN MAX TILED(NXP) MPS WYMY", "pcb": "22X046-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0H.M009", "dipPn": "B55.10H0H.0009", "fgPn": "B91.10H10.0026", "panel": 1, "lines": {"S4": "C"}}, {"id": "smt-135", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 SPIDER TI WYMY(S)", "pcb": "22X044-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0K.M003", "dipPn": "B55.10H0K.0003", "fgPn": "B91.10H10.002F", "panel": 2, "lines": {"S4": "C", "S5": "C", "S7": "C"}}, {"id": "smt-136", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR SPIDER 4TH SOURCE", "pcb": "22X044-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M01E", "dipPn": "B55.10H0F.001E", "fgPn": "B91.10H10.0056", "panel": 1, "lines": {"S7": "A"}}, {"id": "smt-137", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR SPIDER 3RD SOURCE", "pcb": "22X044-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M01F", "dipPn": "B55.10H0F.001F", "fgPn": "B91.10H10.0057", "panel": 1, "lines": {"S7": "A"}}, {"id": "smt-138", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 MGM ASPEED WYMY", "pcb": "22X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0P.M004", "dipPn": "B55.10H0P.0004", "fgPn": "B91.10H10.002M", "panel": 4, "lines": {"S9": "C"}}, {"id": "smt-139", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR MGM ASPEED HYNIX SDRAM WYMY", "pcb": "22X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M006", "dipPn": "B55.10H0M.000B", "fgPn": "B91.10H10.004A", "panel": 1, "lines": {"S9": "B"}}, {"id": "smt-140", "customer": "Fiona", "model": "YV4", "board": "CARD YV4 MP 25Q2 BSM ASPEED MXIC WYMY(S)", "pcb": "19Y13-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M004", "dipPn": "B55.10H0N.0004", "fgPn": "B91.10H10.002K", "panel": 16, "lines": {"S4": "D"}}, {"id": "smt-141", "customer": "Fiona", "model": "Netlake", "board": "MB NL MP BOM1-1 VR INFINEON (MY)", "pcb": "21W007-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04M4M.M001", "dipPn": "B55.04M4M.0001", "fgPn": "B91.04M10.000G", "panel": 4, "lines": {"S11": "B"}}, {"id": "smt-142", "customer": "Fiona", "model": "Netlake", "board": "MB NL MP BOM2-1 VR MPS (MY)", "pcb": "21W007-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04M4N.M001", "dipPn": "B55.04M4N.0001", "fgPn": "B91.04M10.000H", "panel": 1, "lines": {"S11": "B"}}, {"id": "smt-143", "customer": "monica", "model": "C2195", "board": "MB C2195 MP W/O RT IFX WYMY (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M001", "dipPn": "B55.04E3C.0001", "fgPn": "M1259480-001$E50", "panel": 1, "lines": {"S3": "K", "S6": "J", "S8": "B", "S11": "B"}}, {"id": "smt-144", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT IFX WYMY (TEST)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M002", "dipPn": "B55.04E3C.0002", "fgPn": "M1259480-001$E54", "panel": 1, "lines": {"S8": "K"}}, {"id": "smt-145", "customer": "monica", "model": "C2195", "board": "MB C2195 MP W/O RT REN WYMY (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M001", "dipPn": "B55.04E3D.0001", "fgPn": "M1259480-001$E51", "panel": 1, "lines": {"S1": "E", "S2": "C", "S3": "E", "S6": "D", "S8": "C", "S9": "D"}}, {"id": "smt-146", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/O RT REN + ONSEMI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M002", "dipPn": "B55.04E3D.0002", "fgPn": "M1259480-001$E52", "panel": 1, "lines": {"S3": "D", "S5": "B", "S6": "B", "S8": "B"}}, {"id": "smt-147", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN+TI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M003", "dipPn": "B55.04E3D.0003", "fgPn": "M1259480-001$E53", "panel": 1, "lines": {"S3": "D", "S6": "B", "S8": "C"}}, {"id": "smt-148", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/ RT REN_3RD BATCH RUN_1UF", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2K.M007", "dipPn": "B55.04E2K.0007", "fgPn": "M1199678-002$G51", "panel": 1, "lines": {"S8": "B"}}, {"id": "smt-149", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN+TI WYMY (NEW", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M005", "dipPn": "B55.04E3D.0005", "fgPn": "M1259480-001$G53", "panel": 1, "lines": {"S3": "A", "S6": "B", "S8": "B"}}, {"id": "smt-150", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/O RT REN + ONSEMI WYMY(NEW", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M004", "dipPn": "B55.04E3D.0004", "fgPn": "M1259480-001$G52", "panel": 1, "lines": {"S8": "B"}}, {"id": "smt-151", "customer": "monica", "model": "C2195", "board": "C2195 PCA KIT W/O RT IFX WYMY(WITH CPLD)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M003", "dipPn": "B55.04E3C.0003", "fgPn": "M1259480-001$G50", "panel": 1, "lines": {"S8": "B"}}, {"id": "smt-152", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT IFX WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M004", "dipPn": "B55.04E3C.0004", "fgPn": "M1259480-001$G54", "panel": 1, "lines": {"S6": "A", "S8": "B"}}, {"id": "smt-153", "customer": "monica", "model": "C2195", "board": "G9 C2195 PCA KIT W/O RT IFX WYMY BATCH", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M005", "dipPn": "B55.04E3C.0005", "fgPn": "M1259480-001$G58", "panel": 1, "lines": {}}, {"id": "smt-154", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M006", "dipPn": "B55.04E3D.0006", "fgPn": "M1259480-001$G55", "panel": 1, "lines": {"S8": "B"}}, {"id": "smt-155", "customer": "monica", "model": "C2195", "board": "C2195 PCA KIT W/O RT REN+TI WYMY (BATCH)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M007", "dipPn": "B55.04E3D.0007", "fgPn": "M1259480-001$G56", "panel": 1, "lines": {"S6": "A", "S8": "A"}}, {"id": "smt-156", "customer": "monica", "model": "C2195", "board": "C2195 PCA KIT W/RT IFX(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E29.M005", "dipPn": "B55.04E29.0005", "fgPn": "M1199678-002$H50", "panel": 1, "lines": {"S3": "A", "S8": "C"}}, {"id": "smt-157", "customer": "monica", "model": "S2295", "board": "MB S2295 MP PCBA 21W000-1 IFX W/O RT (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2R.M004", "dipPn": "B55.04E2R.0004", "fgPn": "M1252361-002$B50", "panel": 1, "lines": {"S3": "I", "S6": "I", "S8": "B"}}, {"id": "smt-158", "customer": "monica", "model": "S2295", "board": "S2295 MP PCA KIT W/O RT IFX WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2R.M005", "dipPn": "B55.04E2R.0005", "fgPn": "M1252361-002$C51", "panel": 1, "lines": {"S6": "A"}}, {"id": "smt-159", "customer": "monica", "model": "S2295", "board": "MB S2295 MP PCBA 21W000-1 REN W/O RT (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2T.M004", "dipPn": "B55.04E2T.0004", "fgPn": "M1252361-002$B51", "panel": 1, "lines": {"S3": "G", "S6": "B", "S8": "B"}}, {"id": "smt-160", "customer": "monica", "model": "S2295", "board": "S2295 MP PCBA W/O RT REN + ONSEMI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E43.M001", "dipPn": "B55.04E43.0001", "fgPn": "M1252361-002$C50", "panel": 1, "lines": {"S3": "B"}}, {"id": "smt-161", "customer": "monica", "model": "S2295", "board": "S2295 MP PCA KIT W/O RT REN WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2T.M005", "dipPn": "B55.04E2T.0005", "fgPn": "M1252361-002$C52", "panel": 1, "lines": {"S6": "A", "S8": "B"}}, {"id": "smt-162", "customer": "monica", "model": "S2295", "board": "BOARD S2295 MP PDB 21X050-1 FAN (S)", "pcb": "21X050-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04E2S.M005", "dipPn": "B55.04E2S.0005", "fgPn": "M1243566-001$D50", "panel": 4, "lines": {"S2": "C", "S4": "C", "S5": "B", "S11": "B", "S12": "A", "S13": "A", "S14": "B"}}, {"id": "smt-163", "customer": "monica", "model": "S2295", "board": "S2295 MP PDB FAN251030 WYMY (BATCH RUN)", "pcb": "21X050-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04E2S.M00B", "dipPn": "B55.04E2S.000B", "fgPn": "M1243566-001$F52", "panel": 1, "lines": {"S14": "B"}}, {"id": "smt-164", "customer": "monica", "model": "S2295", "board": "S2295 PDB FAN251030 WYMY (BATCH RUN)", "pcb": "21X050-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04E2S.M00C", "dipPn": "B55.04E2S.000C", "fgPn": "M1243566-001$G50", "panel": 1, "lines": {"S4": "A"}}, {"id": "smt-165", "customer": "monica", "model": "C2195", "board": "MB C2195 MP KIT W/O RT IFX SCUR CPLD MY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E41.M001", "dipPn": "B55.04E41.0001", "fgPn": "M1363109-001$A50", "panel": 1, "lines": {"S3": "E", "S6": "B", "S8": "C"}}, {"id": "smt-166", "customer": "monica", "model": "C2195", "board": "MB C2195 MP PCA KIT W/O REN SCUR CPLD MY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E42.M001", "dipPn": "B55.04E42.0001", "fgPn": "M1363109-001$A51", "panel": 1, "lines": {"S3": "D", "S8": "B"}}, {"id": "smt-167", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP 168 PIN RISER WYMY(S)", "pcb": "21X035-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E26.M003", "dipPn": "B55.04E26.0003", "fgPn": "M1199685-001$E50", "panel": 6, "lines": {"S1": "B", "S2": "F", "S4": "F", "S5": "D", "S6": "C", "S7": "B", "S8": "B", "S10": "B", "S11": "B", "S12": "A", "S13": "B", "S14": "B"}}, {"id": "smt-168", "customer": "monica", "model": "C2195", "board": "C2195 168 PIN RISER(WYMY)New TRIPODTW PCB", "pcb": "21X035-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E26.M005", "dipPn": "B55.04E26.0005", "fgPn": "M1199685-001$E51", "panel": 1, "lines": {"S13": "B"}}, {"id": "smt-169", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP RISER 140P FRONT-1 WYMY(S)", "pcb": "21X037-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2E.M003", "dipPn": "B55.04E2E.0003", "fgPn": "M1199681-001$G50", "panel": 6, "lines": {"S2": "D", "S3": "D", "S4": "D", "S5": "D", "S6": "B", "S9": "B", "S12": "A", "S14": "B"}}, {"id": "smt-170", "customer": "monica", "model": "C2195", "board": "C2195 MP RISER 140P FRONT-1(WYMY)New TRIPODTW PCB", "pcb": "21X037-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2E.M004", "dipPn": "B55.04E2E.0004", "fgPn": "M1199681-001$G51", "panel": 1, "lines": {"S13": "C"}}, {"id": "smt-171", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP RISER 140P REAR-1 WYMY(S)", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M003", "dipPn": "B55.04E2D.0003", "fgPn": "M1199683-001$B50", "panel": 6, "lines": {"S2": "D", "S4": "D"}}, {"id": "smt-172", "customer": "monica", "model": "C2195", "board": "C2195 RISER 140P REAR-1(WYMY)New TRIPODTW PCB", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M004", "dipPn": "B55.04E2D.0004", "fgPn": "M1199683-001$E51", "panel": 1, "lines": {"S13": "B"}}, {"id": "smt-173", "customer": "monica", "model": "C2195", "board": "C2195 MP RISER 140P REAR-1(WYMY)", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M003", "dipPn": "B55.04E2D.0003", "fgPn": "M1199683-001$E50", "panel": 1, "lines": {"S2": "D", "S4": "B", "S6": "B", "S12": "A"}}, {"id": "smt-174", "customer": "monica", "model": "C2195", "board": "C2195 SCM FIXTURE BOARD (WYMY)", "pcb": "23X31-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3K.M002", "dipPn": "B55.04E3K.0002", "fgPn": "B91.04E10.000M", "panel": 4, "lines": {"S2": "D", "S4": "B"}}, {"id": "smt-175", "customer": "monica", "model": "C41A8", "board": "C41A8 MP MB KIT RNS ADI FIT W/-3_WYMY", "pcb": "22W000-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0T.M001", "dipPn": "B55.04Q0T.0001", "fgPn": "M1283205-002$B51", "panel": 1, "lines": {"S3": "C", "S8": "C", "S13": "C"}}, {"id": "smt-176", "customer": "monica", "model": "C41A8", "board": "C41A8 MP MB KIT IFX ADI TE W/-3_WYMY", "pcb": "22W000-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0S.M001", "dipPn": "B55.04Q0S.0001", "fgPn": "M1283205-002$B50", "panel": 1, "lines": {"S3": "A", "S8": "A"}}, {"id": "smt-177", "customer": "monica", "model": "C41A8", "board": "C41A8 MP PDB PCBA DEL.VR ON3V3 W/-3_MY", "pcb": "22X007-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0L.M002", "dipPn": "B55.04Q0L.0002", "fgPn": "M1283202-005$A50", "panel": 3, "lines": {"S8": "B", "S12": "A"}}, {"id": "smt-178", "customer": "monica", "model": "C41A8", "board": "C41A8 MP PDB KIT EATON VR ON3V3 W/-3_MY", "pcb": "22X007-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0N.M002", "dipPn": "B55.04Q0N.0002", "fgPn": "M1283202-005$A52", "panel": 3, "lines": {"S8": "B", "S12": "A"}}, {"id": "smt-179", "customer": "monica", "model": "C2080", "board": "PCBA C2080 MP PCA W/INFN W/WBD WYMY TI P", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04F", "dipPn": "B55.03301.004F", "fgPn": "M1119344-003$H51", "panel": 1, "lines": {"S1": "D", "S3": "D", "S5": "D", "S6": "B"}}, {"id": "smt-180", "customer": "monica", "model": "C2080", "board": "PCBA C2080 MP PCA W/INFN W/WBD WYMY MPS", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04E", "dipPn": "B55.03301.004E", "fgPn": "M1119344-003$H50", "panel": 1, "lines": {"S3": "B", "S5": "B", "S6": "B"}}, {"id": "smt-181", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA C2080 MP PCA W/ON WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04Q", "dipPn": "B55.03301.004Q", "fgPn": "M1119344-004$G51", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-182", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA C2080 MP PCA W/ON WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04R", "dipPn": "B55.03301.004R", "fgPn": "M1119344-004$G52", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-183", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04T", "dipPn": "B55.03301.004T", "fgPn": "M1119344-003$H55", "panel": 1, "lines": {"S5": "B", "S6": "B"}}, {"id": "smt-184", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04S", "dipPn": "B55.03301.004S", "fgPn": "M1119344-003$H54", "panel": 1, "lines": {"S5": "B"}}, {"id": "smt-185", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04N", "dipPn": "B55.03301.M04N", "fgPn": "M1119344-003$H52", "panel": 1, "lines": {"S3": "B"}}, {"id": "smt-186", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA W/INFN W/WINBOND WYMY TI", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04P", "dipPn": "B55.03301.004P", "fgPn": "M1119344-003$H53", "panel": 1, "lines": {"S3": "B", "S9": "B"}}, {"id": "smt-187", "customer": "monica", "model": "A2030", "board": "CARD A2030 A2030 CROSICA MP PCIE PCA KIT", "pcb": "18X58-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.02502.M00A", "dipPn": "B55.02502.000A", "fgPn": "M1103804-001$F5", "panel": 2, "lines": {"S4": "B"}}, {"id": "smt-188", "customer": "monica", "model": "A2030", "board": "A2030 MP PCIE PCA KIT LOW PROFILE (WYMY)", "pcb": "18X58-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.02502.M00B", "dipPn": "B55.02502.000B", "fgPn": "M1129703-001$F5", "panel": 1, "lines": {"S4": "B"}}, {"id": "smt-189", "customer": "monica", "model": "A2030", "board": "A2030 MP PCIE PCA KIT LOW PROFILE (WYMY)", "pcb": "18X58-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.02502.M00G", "dipPn": "B55.02502.000G", "fgPn": "M1129703-001$J21", "panel": 1, "lines": {"S4": "B"}}, {"id": "smt-190", "customer": "monica", "model": "C219B", "board": "MB C219B MP (REN) FIT 2ND WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0N.M002", "dipPn": "B55.10K0N.0002", "fgPn": "M1295166-002$C50", "panel": 1, "lines": {"S3": "C", "S8": "C", "S9": "C", "S15": "A", "S17": "A"}}, {"id": "smt-191", "customer": "monica", "model": "C219B", "board": "C219B MP MB PCBA (IFX) LOTES 3RD_WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0P.M002", "dipPn": "B55.10K0P.0002", "fgPn": "M1295166-003$C50", "panel": 1, "lines": {"S3": "D", "S15": "A", "S17": "A"}}, {"id": "smt-192", "customer": "monica", "model": "C219B", "board": "C219B MP GEN4 MB KIT (REN) FIT_WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0N.M007", "dipPn": "B55.10K0N.0007", "fgPn": "M1295166-009$A51", "panel": 1, "lines": {"S3": "A", "S19": "A"}}, {"id": "smt-193", "customer": "monica", "model": "C219B", "board": "C219B MP GEN4 MB KIT (REN) FIT_WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0P.M006", "dipPn": "B55.10K0P.0006", "fgPn": "M1295166-009$A52", "panel": 1, "lines": {"S3": "A"}}, {"id": "smt-194", "customer": "monica", "model": "M1120", "board": "CARD M1120 MP DCSCM W/ INF MXIC DP_MY(S)", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M003", "dipPn": "B55.04P1K.0003", "fgPn": "M1304365-002$A53", "panel": 4, "lines": {"S8": "B"}}, {"id": "smt-195", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM 1.2 PCBA W/IFX MXIC DP_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1J.M004", "dipPn": "B55.04P1J.0004", "fgPn": "M1304365-003$B50", "panel": 4, "lines": {"S8": "B", "S9": "B"}}, {"id": "smt-196", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT W/TI MXIC DP_WY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M006", "dipPn": "B55.04P1K.0006", "fgPn": "M1304365-003$B51", "panel": 4, "lines": {"S8": "B", "S9": "B", "S12": "B"}}, {"id": "smt-197", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT W/IFX MXIC DP_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1J.M006", "dipPn": "B55.04P1J.0006", "fgPn": "M1304365-003$D50", "panel": 4, "lines": {"S7": "B", "S8": "A"}}, {"id": "smt-198", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT W/TI MXIC DP_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M00A", "dipPn": "B55.04P1K.000A", "fgPn": "M1304365-003$D51", "panel": 4, "lines": {"S7": "A", "S8": "A"}}, {"id": "smt-199", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT IFX MXIC DP_F_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1J.M007", "dipPn": "B55.04P1J.0007", "fgPn": "M1304365-003$F50", "panel": 4, "lines": {"S8": "A"}}, {"id": "smt-200", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT TI MXIC DP_F_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M00C", "dipPn": "B55.04P1K.000C", "fgPn": "M1304365-003$F51", "panel": 4, "lines": {"S8": "A"}}, {"id": "smt-201", "customer": "monica", "model": "M1120", "board": "BOARD M1120 TPM DEBUG_30U\" (S)", "pcb": "22Y007-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04P0Y.M002", "dipPn": "B55.04P0Y.0002", "fgPn": "M1280615-001$D50", "panel": 25, "lines": {"S4": "B", "S12": "A"}}, {"id": "smt-202", "customer": "monica", "model": "M1120", "board": "M1120 MP TPM BOARD FW15.24_WYMY", "pcb": "22Y007-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04P0Y.M006", "dipPn": "B55.04P0Y.0006", "fgPn": "M1280615-002$A50", "panel": 1, "lines": {"S4": "A", "S12": "A"}}], "dip": [{"id": "dip-1", "customer": "Amber", "model": "Hornet", "board": "CARD HORNET 16 RISER PERICOM (S)", "pcb": "19W79-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04102.M007", "dipPn": "B55.04102.0007", "fgPn": "B91.04110.0005", "panel": 2, "lines": {"D4": "B"}}, {"id": "dip-2", "customer": "Amber", "model": "Hornet", "board": "BOARD HORNET 16 HDD BP BOARD (S)", "pcb": "19W80-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04103.M002", "dipPn": "B55.04103.0002", "fgPn": "B91.04110.0006", "panel": 2, "lines": {"D4": "B"}}, {"id": "dip-3", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D26.M001", "dipPn": "B55.10D29.0001", "fgPn": "B91.10D10.0007", "panel": 1, "lines": {"D1": "B"}}, {"id": "dip-4", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D31.M001", "dipPn": "B55.10D34.0001", "fgPn": "B91.10D10.000Q", "panel": 1, "lines": {"D2": "D", "D1": "E", "D3": "D", "D4": "D", "D5": "D", "D6": "D"}}, {"id": "dip-5", "customer": "Amber", "model": "Teton2", "board": "BOARD TETON2 MP HN IO OSFP-XD NSK4.0 BOA", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D32.M001", "dipPn": "B55.10D35.0001", "fgPn": "B91.10D10.000R", "panel": 1, "lines": {"D2": "D", "D1": "E", "D3": "D", "D4": "D", "D5": "D", "D6": "D", "D7": "B", "D12": "B"}}, {"id": "dip-6", "customer": "Amber", "model": "Teton2", "board": "TETON2 NEW HN IO OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D41.M001", "dipPn": "B55.10D44.0001", "fgPn": "B91.10D10.001N", "panel": 1, "lines": {"D1": "B", "D7": "B", "D12": "B"}}, {"id": "dip-7", "customer": "Amber", "model": "Teton2", "board": "TETON2 NEW HN IO OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D3Z.M001", "dipPn": "B55.10D43.0001", "fgPn": "B91.10D10.001M", "panel": 1, "lines": {"D1": "B", "D7": "B"}}, {"id": "dip-8", "customer": "Amber", "model": "Teton2", "board": "TETON2 MP HN IO OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D4D.M001", "dipPn": "B55.10D4G.0001", "fgPn": "B91.10D10.0023", "panel": 1, "lines": {"D12": "A"}}, {"id": "dip-9", "customer": "Amber", "model": "Teton2", "board": "TETON2 MP HN IO OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D4C.M001", "dipPn": "B55.10D4F.0001", "fgPn": "B91.10D10.0022", "panel": 1, "lines": {"D12": "A"}}, {"id": "dip-10", "customer": "Amber", "model": "Teton2", "board": "MP HN IO BOARD OSFP-XD NSK4.0 INF_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D3Z.M001", "dipPn": "B55.10D43.0001", "fgPn": "B91.10D10.0026", "panel": 1, "lines": {"D12": "A"}}, {"id": "dip-11", "customer": "Amber", "model": "Teton2", "board": "MP HN IO BOARD OSFP-XD NSK4.0 TI_MY", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D41.M001", "dipPn": "B55.10D44.0001", "fgPn": "B91.10D10.0027", "panel": 1, "lines": {"D12": "A"}}, {"id": "dip-12", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE TI_TN", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D21.M001", "dipPn": "B55.10D24.0001", "fgPn": "B91.10D10.0004", "panel": 4, "lines": {"D1": "D", "D2": "D", "D3": "D", "D4": "D", "D5": "D", "D6": "D"}}, {"id": "dip-13", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE TI_MY", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D34.M001", "dipPn": "B55.10D37.0001", "fgPn": "B91.10D10.000T", "panel": 4, "lines": {"D1": "E", "D2": "E", "D3": "D", "D4": "E", "D5": "D", "D12": "A", "D6": "D"}}, {"id": "dip-14", "customer": "Amber", "model": "Teton2", "board": "TETON2 HN RISER0 CARD EFUSE MPS_MY", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10D35.M001", "dipPn": "B55.10D38.0001", "fgPn": "B91.10D10.000U", "panel": 4, "lines": {"D1": "E", "D2": "E", "D3": "D", "D4": "E", "D5": "D", "D6": "D", "D12": "A"}}, {"id": "dip-15", "customer": "Amber", "model": "Teton2", "board": "CARD TETON2 MP JBOG RISER CARD (S)", "pcb": "23X15-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.10D27.M001", "dipPn": "B55.10D2A.0001", "fgPn": "B91.10D10.0008", "panel": 4, "lines": {"D1": "C", "D2": "C", "D3": "C", "D4": "C", "D5": "C", "D6": "C"}}, {"id": "dip-16", "customer": "Amber", "model": "Teton2", "board": "CARD TETON2 MP JBOG RISER CARD (S)", "pcb": "23X15-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.10D38.M001", "dipPn": "B55.10D3B.0001", "fgPn": "B91.10D10.000X", "panel": 4, "lines": {"D1": "E", "D2": "D", "D3": "D", "D4": "E", "D5": "D", "D6": "D"}}, {"id": "dip-17", "customer": "Amber", "model": "Teton2PDS", "board": "TETON2PDS MP SWITCH FRONT PANEL BOARD_S1(WYMY)", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X2S.M001", "dipPn": "B55.11X2S.0001", "fgPn": "B91.11X10.0003", "panel": 1, "lines": {"D13": "A"}}, {"id": "dip-18", "customer": "Amber", "model": "Teton2PDS", "board": "TETON2PDS MP SWITCH K2V5 RISER CARD(WYMY)", "pcb": "25X26-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X2V.M001", "dipPn": "B55.11X2V.0001", "fgPn": "B91.11X10.0006", "panel": 7, "lines": {"D13": "A"}}, {"id": "dip-19", "customer": "Amber", "model": "Teton2PDS", "board": "T2PDS MP SMALL SWITCH BOARD(WYMY)", "pcb": "25W13-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11X3A.M001", "dipPn": "B55.11X3A.0001", "fgPn": "B91.11X10.000B", "panel": 1, "lines": {"D14": "A"}}, {"id": "dip-20", "customer": "Amber", "model": "Teton3", "board": "T3P MP-P JBOG RISER CARD_MY", "pcb": "25X27-1A", "pcbRev": "1A", "side": "Top/Bottom", "smtPn": "B55.11U0L.M001", "dipPn": "B55.11U0L.0001", "fgPn": "B91.11U10.0002", "panel": 4, "lines": {"D2": "A"}}, {"id": "dip-21", "customer": "Amber", "model": "Teton3", "board": "T3P MP JBOG RISER CARD_MY (25X27-1)", "pcb": "25X27-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11U0T.M001", "dipPn": "B55.11U0T.0001", "fgPn": "B91.11U10.0006", "panel": 4, "lines": {"D15": "A"}}, {"id": "dip-22", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA LAVI MB S0(S)_WYMY", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170B.M001", "dipPn": "B55.1170B.0001", "fgPn": "B91.11710.0004", "panel": 1, "lines": {"D1": "D", "D2": "A", "D3": "A", "D4": "A", "D5": "A", "D6": "A", "D12": "A"}}, {"id": "dip-23", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S1_WYMY", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170B.M002", "dipPn": "B55.1170B.0002", "fgPn": "B91.11710.0005", "panel": 1, "lines": {"D1": "B", "D12": "A"}}, {"id": "dip-24", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S1_WYMY_KC LBL", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.11714.M001", "dipPn": "B55.11714.0001", "fgPn": "B91.11710.0017", "panel": 1, "lines": {"D1": "A", "D12": "A"}}, {"id": "dip-25", "customer": "Amber", "model": "Nanaka", "board": "MB NANAKA MP LAVI MB S0_WYMY_KC LBL", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.11713.M001", "dipPn": "B55.11713.0001", "fgPn": "B91.11710.0016", "panel": 1, "lines": {"D1": "A"}}, {"id": "dip-26", "customer": "Amber", "model": "Nanaka", "board": "BOARD NANAKA PDB S0(S)_WYMY", "pcb": "24X33-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170D.M001", "dipPn": "B55.1170D.0001", "fgPn": "B91.11710.000A", "panel": 2, "lines": {"D2": "C", "D7": "B", "D10": "B", "D12": "B"}}, {"id": "dip-27", "customer": "Amber", "model": "Nanaka", "board": "NANAKA MP PDB S1_WYMY", "pcb": "24X33-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.1170D.M002", "dipPn": "B55.1170D.0002", "fgPn": "B91.11710.000B", "panel": 1, "lines": {"D2": "A", "D10": "A", "D12": "B"}}, {"id": "dip-28", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD INFINION+WUS MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0M.S001", "dipPn": "B55.11N0M.D001", "fgPn": "B81.11N10.000M", "panel": 24, "lines": {"D2": "A"}}, {"id": "dip-29", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD INFINION+GCE MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0N.S001", "dipPn": "B55.11N0N.D001", "fgPn": "B81.11N10.000N", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-30", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD STM+WUS MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0P.S001", "dipPn": "B55.11N0P.D001", "fgPn": "B81.11N10.000P", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-31", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN TPM CARD STM+GCE MY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N0Q.S001", "dipPn": "B55.11N0Q.D001", "fgPn": "B81.11N10.000Q", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-32", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP TPM CARD INFINION WYMY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N1A.M001", "dipPn": "B55.11N1A.0001", "fgPn": "B91.11N10.000K", "panel": 24, "lines": {"D2": "B", "D1": "A", "D4": "B"}}, {"id": "dip-33", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP TPM CARD STM WYMY", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.11N1B.M001", "dipPn": "B55.11N1B.0001", "fgPn": "B91.11N10.000L", "panel": 24, "lines": {"D2": "B", "D4": "B", "D1": "B"}}, {"id": "dip-34", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD DIO+WUS MY", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0F.S001", "dipPn": "B55.11N0F.D001", "fgPn": "B81.11N10.000F", "panel": 3, "lines": {"D2": "A"}}, {"id": "dip-35", "customer": "Amber", "model": "Goshin Bansai", "board": "BOARD GOSHIN FBP DIODES+HAN MY (S)", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0G.S001", "dipPn": "B55.11N0G.D001", "fgPn": "B81.11N10.000G", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-36", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM INF", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0Y.M001", "dipPn": "B55.11N0Y.0001", "fgPn": "B91.11N10.0008", "panel": 1, "lines": {"D1": "B", "D12": "B", "D7": "C"}}, {"id": "dip-37", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM STM", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N17.M001", "dipPn": "B55.11N17.0001", "fgPn": "B91.11N10.000G", "panel": 1, "lines": {"D1": "B", "D2": "B", "D12": "B"}}, {"id": "dip-38", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM INF 1.1", "pcb": "25Y02-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N42.M001", "dipPn": "B55.11N42.0001", "fgPn": "B91.11N10.0025", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-39", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD DIO WYMY+TPM STM 1.1", "pcb": "25Y02-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3G.M001", "dipPn": "B55.11N3G.0001", "fgPn": "B91.11N10.001M", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-40", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD TI+WUS MY", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0D.S001", "dipPn": "B55.11N0D.D001", "fgPn": "B81.11N10.000D", "panel": 3, "lines": {"D2": "A"}}, {"id": "dip-41", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN FRONT BACKPLANE BOARD TI+HAN MY", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0E.S001", "dipPn": "B55.11N0E.D001", "fgPn": "B81.11N10.000E", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-42", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY +TPM STM", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N16.M001", "dipPn": "B55.11N16.0001", "fgPn": "B91.11N10.000F", "panel": 1, "lines": {"D1": "A"}}, {"id": "dip-43", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY+TPM INF V1.1", "pcb": "25Y01-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3X.M001", "dipPn": "B55.11N3X.0001", "fgPn": "B91.11N10.001G", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-44", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP FBP BOARD TI WYMY+TPM STM V1.1", "pcb": "25Y01-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3Z.M001", "dipPn": "B55.11N3Z.0001", "fgPn": "B91.11N10.0023", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-45", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN M.2 INTERPOSER WUS MY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0K.S001", "dipPn": "B55.11N0K.D001", "fgPn": "B81.11N10.000K", "panel": 2, "lines": {"D2": "A"}}, {"id": "dip-46", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN M.2 INTERPOSER HAN MY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0L.S001", "dipPn": "B55.11N0L.D001", "fgPn": "B81.11N10.000L", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-47", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP M.2 INTERPOSER INF WYMY", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N11.M001", "dipPn": "B55.11N11.0001", "fgPn": "B91.11N10.000A", "panel": 1, "lines": {"D1": "B", "D12": "B", "D2": "A"}}, {"id": "dip-48", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP M.2 INTERPOSER TI WYMY V1.1", "pcb": "25Y04-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3R.M001", "dipPn": "B55.11N3R.0001", "fgPn": "B91.11N10.001X", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-49", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN REAR BACKPLANE BOARD WUS MY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0H.S001", "dipPn": "B55.11N0H.D001", "fgPn": "B81.11N10.000H", "panel": 2, "lines": {"D2": "A"}}, {"id": "dip-50", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN REAR BACKPLANE BOARD HAN MY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0J.S001", "dipPn": "B55.11N0J.D001", "fgPn": "B81.11N10.000J", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-51", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP REAR BACKPLANE BOARD WYMY", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N0Z.M001", "dipPn": "B55.11N0Z.0001", "fgPn": "B91.11N10.0009", "panel": 1, "lines": {"D2": "C", "D4": "B", "D1": "C"}}, {"id": "dip-52", "customer": "Amber", "model": "Goshin Bansai", "board": "GOSHIN MP RBP BOARD WYMY V1.1", "pcb": "25Y05-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.11N3L.M001", "dipPn": "B55.11N3L.0001", "fgPn": "B91.11N10.001S", "panel": 1, "lines": {"D2": "A"}}, {"id": "dip-53", "customer": "Fiona", "model": "GC", "board": "BOARD GC FDPB 20X055-1 BOM3 WYMY S", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01G", "dipPn": "B55.04907.001G", "fgPn": "B91.04910.013T", "panel": 1, "lines": {"D5": "E", "D6": "B", "D1": "A"}}, {"id": "dip-54", "customer": "Fiona", "model": "GC", "board": "BOARD GC FDPB 20X055-1 BOM2 WYMY S", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01F", "dipPn": "B55.04907.001F", "fgPn": "B91.04910.013S", "panel": 1, "lines": {"D1": "A", "D6": "C", "D5": "E"}}, {"id": "dip-55", "customer": "Fiona", "model": "GC", "board": "GC CR7 FDPB 20X055-1 2ND B2 MY HSC1281", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01J", "dipPn": "B55.04907.001J", "fgPn": "B91.04910.013Z", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-56", "customer": "Fiona", "model": "GC", "board": "GC CR7 FDPB 20X055-1 MAIN B3 MY HSC1281", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04907.M01K", "dipPn": "B55.04907.001K", "fgPn": "B91.04910.0147", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-57", "customer": "Fiona", "model": "GC", "board": "BOARD GC RDPB 20X054-1 BOM2 WYMY S", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01F", "dipPn": "B55.04908.001F", "fgPn": "B91.04910.013P", "panel": 1, "lines": {"D5": "F", "D6": "F"}}, {"id": "dip-58", "customer": "Fiona", "model": "GC", "board": "BOARD GC RDPB 20X054-1 BOM3 WYMY S", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01G", "dipPn": "B55.04908.001G", "fgPn": "B91.04910.013Q", "panel": 1, "lines": {"D6": "F", "D5": "F"}}, {"id": "dip-59", "customer": "Fiona", "model": "GC", "board": "GC CR7 RDPB 20X054-1 2ND B2 MY HSC1281", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01J", "dipPn": "B55.04908.001J", "fgPn": "B91.04910.0142", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-60", "customer": "Fiona", "model": "GC", "board": "GC CR7 RDPB 20X054-1 MAIN B3 MY HSC1281", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04908.M01K", "dipPn": "B55.04908.001K", "fgPn": "B91.04910.0148", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-61", "customer": "Fiona", "model": "Halfdome", "board": "MB HD MP ADM1278 RNS_WYMY(S)", "pcb": "22Y008-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0A.M00D", "dipPn": "B55.04U0A.000D", "fgPn": "B91.04U10.000V", "panel": 2, "lines": {"D5": "B"}}, {"id": "dip-62", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BB ADM1278 MAX MAX_WYMY(S)", "pcb": "20X074-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0B.M005", "dipPn": "B55.04U0B.000D", "fgPn": "B91.04U10.0013", "panel": 1, "lines": {"D1": "B", "D5": "B", "D6": "B"}}, {"id": "dip-63", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BB MPS5990 MPSREE MPS_WYMY(S)", "pcb": "20X074-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0B.M008", "dipPn": "B55.04U0B.0008", "fgPn": "B91.04U10.0016", "panel": 1, "lines": {"D6": "E"}}, {"id": "dip-64", "customer": "Fiona", "model": "Halfdome", "board": "BOARD HD MP BIOS TPM_WYMY(S)", "pcb": "15742-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04U0M.M001", "dipPn": "B55.04U0M.0001", "fgPn": "B91.04U10.0017", "panel": 20, "lines": {"D1": "D", "D5": "D"}}, {"id": "dip-65", "customer": "Fiona", "model": "Halfdome", "board": "BOARD YV3.5 MP BMC TPM_WYMY(S)", "pcb": "15742-2", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04G3R.M001", "dipPn": "B55.04G3R.0001", "fgPn": "B91.04G10.0021", "panel": 20, "lines": {"D2": "B", "D1": "D", "D4": "D", "D5": "D"}}, {"id": "dip-66", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 LOTES MPS WYMY(S)", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00P", "dipPn": "B55.10H0F.000P", "fgPn": "B91.10H10.0022", "panel": 2, "lines": {"D6": "B", "D9": "B", "D10": "A", "D11": "A"}}, {"id": "dip-67", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 ASTL FOX RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00M", "dipPn": "B55.10H0F.000M", "fgPn": "B91.10H10.001Z", "panel": 1, "lines": {"D6": "A"}}, {"id": "dip-68", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 ASTL FOX RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00Q", "dipPn": "B55.10H0F.000Q", "fgPn": "B91.10H10.0023", "panel": 1, "lines": {"D6": "B", "D9": "B", "D11": "A"}}, {"id": "dip-69", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 26 SD T1 ASTL LOTES MPS (S) WY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00U", "dipPn": "B55.10H0F.000U", "fgPn": "B91.10H10.0038", "panel": 1, "lines": {"D6": "A", "D9": "A", "D11": "A"}}, {"id": "dip-70", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 26 SD T2 ASTL LOTES MPS (S) WY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00T", "dipPn": "B55.10H0F.000T", "fgPn": "B91.10H10.0037", "panel": 1, "lines": {"D6": "A"}}, {"id": "dip-71", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOXCONN MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M011", "dipPn": "B55.10H0F.0011", "fgPn": "B91.10H10.003E", "panel": 1, "lines": {"D9": "A", "D11": "A", "D6": "A"}}, {"id": "dip-72", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 ASTL FOXCONN MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M013", "dipPn": "B55.10H0F.0013", "fgPn": "B91.10H10.003G", "panel": 1, "lines": {"D6": "A"}}, {"id": "dip-73", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 LOTES MPS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00L", "dipPn": "B55.10H0F.000L", "fgPn": "B91.10H10.001Y", "panel": 1, "lines": {"D6": "A"}}, {"id": "dip-74", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 ASTL FOXCONN MPS SYE W", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1W.M001", "dipPn": "B55.10H1W.0001", "fgPn": "B91.10H10.003Y", "panel": 1, "lines": {"D11": "A", "D9": "A"}}, {"id": "dip-75", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOXCONN MPS SYE W", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1U.M001", "dipPn": "B55.10H1U.0001", "fgPn": "B91.10H10.003W", "panel": 1, "lines": {"D11": "A"}}, {"id": "dip-76", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 ASTL FOX RNS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1V.M001", "dipPn": "B55.10H1V.0001", "fgPn": "B91.10H10.003X", "panel": 1, "lines": {"D11": "A"}}, {"id": "dip-77", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T2 FOXCONN RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00K", "dipPn": "B55.10H0F.000K", "fgPn": "B91.10H10.001X", "panel": 1, "lines": {"D9": "A"}}, {"id": "dip-78", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T2 LOTES MPS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1X.M001", "dipPn": "B55.10H1X.0001", "fgPn": "B91.10H10.003Z", "panel": 1, "lines": {"D6": "A"}}, {"id": "dip-79", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP26 SD T1 LOTES MPS SYE WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1Y.M001", "dipPn": "B55.10H1Y.0001", "fgPn": "B91.10H10.0041", "panel": 1, "lines": {"D11": "A"}}, {"id": "dip-80", "customer": "Fiona", "model": "YV4", "board": "MB YV4 MP 25Q2 SD T1 FOXCONN RNS WYMY", "pcb": "23W11-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0F.M00N", "dipPn": "B55.10H0F.000N", "fgPn": "B91.10H10.0021", "panel": 1, "lines": {}}, {"id": "dip-81", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 BIOS TPM INF WYMY(S)", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M007", "dipPn": "B55.10H0M.0007", "fgPn": "B91.10H10.002H", "panel": 20, "lines": {"D4": "C"}}, {"id": "dip-82", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 BIOS TPM INF", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M004", "dipPn": "B55.10H0M.0004", "fgPn": "B91.10H0M.M004", "panel": 1, "lines": {"D4": "A"}}, {"id": "dip-83", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 BMC TPM INF WYMY", "pcb": "15742-2M", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.10H0M.M009", "dipPn": "B55.10H0M.0009", "fgPn": "B91.10H10.002L", "panel": 1, "lines": {"D9": "B"}}, {"id": "dip-84", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 FIO WYMY(S)", "pcb": "22X041-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.10H0L.M003", "dipPn": "B55.10H0L.0003", "fgPn": "B91.10H10.002G", "panel": 20, "lines": {"D4": "B"}}, {"id": "dip-85", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 WF MAXIM INF WYMY(S)", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0G.M007", "dipPn": "B55.10H0G.0007", "fgPn": "B91.10H10.0024", "panel": 2, "lines": {"D5": "B", "D7": "B", "D9": "A"}}, {"id": "dip-86", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 WF MAXIM MPS WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0G.M008", "dipPn": "B55.10H0G.0008", "fgPn": "B91.10H10.0025", "panel": 2, "lines": {"D9": "A", "D7": "A", "D5": "A"}}, {"id": "dip-87", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM MPS SYE WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H1Z.M001", "dipPn": "B55.10H1Z.0001", "fgPn": "B91.10H10.0042", "panel": 1, "lines": {"D5": "A", "D7": "A", "D11": "A"}}, {"id": "dip-88", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM INF SYE WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M001", "dipPn": "B55.10H21.0001", "fgPn": "B91.10H10.0043", "panel": 1, "lines": {}}, {"id": "dip-89", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM INF W+D WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M004", "dipPn": "B55.10H21.0004", "fgPn": "B91.10H10.0046", "panel": 1, "lines": {"D11": "A"}}, {"id": "dip-90", "customer": "Fiona", "model": "YV4", "board": "YV4 MP26 WF MAXIM MPS W+D WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H21.M005", "dipPn": "B55.10H21.0005", "fgPn": "B91.10H10.0047", "panel": 1, "lines": {"D11": "A"}}, {"id": "dip-91", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR WF 3RD SOURCE INF WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M008", "dipPn": "B55.10H0M.000D", "fgPn": "B91.10H10.004C", "panel": 1, "lines": {}}, {"id": "dip-92", "customer": "Fiona", "model": "YV4", "board": "YV4 MPCR WF 3RD SOURCE MPS WYMY", "pcb": "23X44-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M009", "dipPn": "B55.10H0M.000E", "fgPn": "B91.10H10.004D", "panel": 1, "lines": {}}, {"id": "dip-93", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 MEDUSA FLEX A1272M5990(S)", "pcb": "22X047-1M", "pcbRev": "1M", "side": "Top/Bottom", "smtPn": "B55.10H0J.M00H", "dipPn": "B55.10H0J.000H", "fgPn": "B91.10H10.002C", "panel": 2, "lines": {"D5": "A"}}, {"id": "dip-94", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 FAN MAX TILED(NXP) MA (S)", "pcb": "22X046-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0H.M00C", "dipPn": "B55.10H0H.000C", "fgPn": "B91.10H10.0029", "panel": 6, "lines": {"D4": "B"}}, {"id": "dip-95", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 FAN MAX TILED(NXP) MPS WYMY", "pcb": "22X046-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0H.M009", "dipPn": "B55.10H0H.0009", "fgPn": "B91.10H10.0026", "panel": 1, "lines": {"D4": "B"}}, {"id": "dip-96", "customer": "Fiona", "model": "YV4", "board": "BOARD YV4 MP 25Q2 SPIDER TI WYMY(S)", "pcb": "22X044-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0K.M003", "dipPn": "B55.10H0K.0003", "fgPn": "B91.10H10.002F", "panel": 2, "lines": {"D4": "A", "D7": "B", "D5": "A"}}, {"id": "dip-97", "customer": "Fiona", "model": "YV4", "board": "YV4 MP 25Q2 MGM ASPEED WYMY", "pcb": "22X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0P.M004", "dipPn": "B55.10H0P.0004", "fgPn": "B91.10H10.002M", "panel": 4, "lines": {"D9": "B"}}, {"id": "dip-98", "customer": "Fiona", "model": "YV4", "board": "CARD YV4 MP 25Q2 BSM ASPEED MXIC WYMY(S)", "pcb": "19Y13-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10H0N.M004", "dipPn": "B55.10H0N.0004", "fgPn": "B91.10H10.002K", "panel": 16, "lines": {"D4": "C"}}, {"id": "dip-99", "customer": "Fiona", "model": "Netlake", "board": "MB NL MP BOM1-1 VR INFINEON (MY)", "pcb": "21W007-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04M4M.M001", "dipPn": "B55.04M4M.0001", "fgPn": "B91.04M10.000G", "panel": 4, "lines": {"D11": "A"}}, {"id": "dip-100", "customer": "monica", "model": "C2195", "board": "MB C2195 MP W/O RT IFX WYMY (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M001", "dipPn": "B55.04E3C.0001", "fgPn": "M1259480-001$E50", "panel": 1, "lines": {"D6": "H", "D3": "I", "D8": "A", "D11": "A"}}, {"id": "dip-101", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT IFX WYMY (TEST)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M002", "dipPn": "B55.04E3C.0002", "fgPn": "M1259480-001$E54", "panel": 1, "lines": {"D8": "I"}}, {"id": "dip-102", "customer": "monica", "model": "C2195", "board": "MB C2195 MP W/O RT REN WYMY (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M001", "dipPn": "B55.04E3D.0001", "fgPn": "M1259480-001$E51", "panel": 1, "lines": {"D6": "C", "D2": "B", "D1": "D", "D3": "D", "D8": "B", "D9": "A"}}, {"id": "dip-103", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/O RT REN + ONSEMI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M002", "dipPn": "B55.04E3D.0002", "fgPn": "M1259480-001$E52", "panel": 1, "lines": {"D3": "C", "D8": "A", "D5": "A", "D6": "A"}}, {"id": "dip-104", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN+TI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M003", "dipPn": "B55.04E3D.0003", "fgPn": "M1259480-001$E53", "panel": 1, "lines": {"D6": "C", "D8": "B"}}, {"id": "dip-105", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/ RT REN_3RD BATCH RUN_1UF", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2K.M007", "dipPn": "B55.04E2K.0007", "fgPn": "M1199678-002$G51", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-106", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN+TI WYMY (NEW", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M005", "dipPn": "B55.04E3D.0005", "fgPn": "M1259480-001$G53", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-107", "customer": "monica", "model": "C2195", "board": "C2195 MP MB W/O RT REN + ONSEMI WYMY(NEW", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M004", "dipPn": "B55.04E3D.0004", "fgPn": "M1259480-001$G52", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-108", "customer": "monica", "model": "C2195", "board": "C2195 PCA KIT W/O RT IFX WYMY(WITH CPLD)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M003", "dipPn": "B55.04E3C.0003", "fgPn": "M1259480-001$G50", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-109", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT IFX WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3C.M004", "dipPn": "B55.04E3C.0004", "fgPn": "M1259480-001$G54", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-110", "customer": "monica", "model": "C2195", "board": "C2195 MP PCA KIT W/O RT REN WYMY(NEW)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3D.M006", "dipPn": "B55.04E3D.0006", "fgPn": "M1259480-001$G55", "panel": 1, "lines": {"D8": "A"}}, {"id": "dip-111", "customer": "monica", "model": "S2295", "board": "MB S2295 MP PCBA 21W000-1 IFX W/O RT (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2R.M004", "dipPn": "B55.04E2R.0004", "fgPn": "M1252361-002$B50", "panel": 1, "lines": {"D6": "H", "D3": "H", "D8": "A"}}, {"id": "dip-112", "customer": "monica", "model": "S2295", "board": "MB S2295 MP PCBA 21W000-1 REN W/O RT (S)", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2T.M004", "dipPn": "B55.04E2T.0004", "fgPn": "M1252361-002$B51", "panel": 1, "lines": {"D3": "F", "D6": "A", "D8": "A"}}, {"id": "dip-113", "customer": "monica", "model": "S2295", "board": "S2295 MP PCBA W/O RT REN + ONSEMI WYMY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E43.M001", "dipPn": "B55.04E43.0001", "fgPn": "M1252362-002$H50", "panel": 1, "lines": {"D3": "A"}}, {"id": "dip-114", "customer": "monica", "model": "S2295", "board": "BOARD S2295 MP PDB 21X050-1 FAN (S)", "pcb": "21X050-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04E2S.M005", "dipPn": "B55.04E2S.0005", "fgPn": "M1243566-001$D50", "panel": 4, "lines": {"D2": "B", "D4": "B", "D5": "A", "D11": "A"}}, {"id": "dip-115", "customer": "monica", "model": "C2195", "board": "MB C2195 MP KIT W/O RT IFX SCUR CPLD MY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E41.M001", "dipPn": "B55.04E41.0001", "fgPn": "M1363109-001$A50", "panel": 1, "lines": {"D3": "C"}}, {"id": "dip-116", "customer": "monica", "model": "C2195", "board": "MB C2195 MP PCA KIT W/O REN SCUR CPLD MY", "pcb": "21W000-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E42.M001", "dipPn": "B55.04E42.0001", "fgPn": "M1363109-001$A51", "panel": 1, "lines": {"D3": "C"}}, {"id": "dip-117", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP 168 PIN RISER WYMY(S)", "pcb": "21X035-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E26.M003", "dipPn": "B55.04E26.0003", "fgPn": "M1199685-001$E50", "panel": 6, "lines": {"D5": "C", "D2": "E", "D4": "E", "D6": "A", "D7": "A", "D8": "A", "D1": "A", "D13": "A", "D11": "A"}}, {"id": "dip-118", "customer": "monica", "model": "C2195", "board": "C2195 168 PIN RISER(WYMY)New TRIPODTW PCB", "pcb": "21X035-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E26.M005", "dipPn": "B55.04E26.0005", "fgPn": "M1199685-001$E51", "panel": 1, "lines": {"D13": "A"}}, {"id": "dip-119", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP RISER 140P FRONT-1 WYMY(S)", "pcb": "21X037-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2E.M003", "dipPn": "B55.04E2E.0003", "fgPn": "M1199681-001$G50", "panel": 6, "lines": {"D2": "C", "D3": "C", "D4": "C", "D5": "C", "D6": "A", "D9": "A"}}, {"id": "dip-120", "customer": "monica", "model": "C2195", "board": "C2195 MP RISER 140P FRONT-1(WYMY)New TRIPODTW PCB", "pcb": "21X037-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2E.M004", "dipPn": "B55.04E2E.0004", "fgPn": "M1199681-001$G51", "panel": 1, "lines": {"D13": "A"}}, {"id": "dip-121", "customer": "monica", "model": "C2195", "board": "CARD C2195 MP RISER 140P REAR-1 WYMY(S)", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M003", "dipPn": "B55.04E2D.0003", "fgPn": "M1199683-001$B50", "panel": 6, "lines": {"D2": "C", "D4": "C", "D6": "A"}}, {"id": "dip-122", "customer": "monica", "model": "C2195", "board": "C2195 RISER 140P REAR-1(WYMY)New TRIPODTW PCB", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M004", "dipPn": "B55.04E2D.0004", "fgPn": "M1199683-001$E51", "panel": 1, "lines": {"D13": "A"}}, {"id": "dip-123", "customer": "monica", "model": "C2195", "board": "C2195 MP RISER 140P REAR-1(WYMY)", "pcb": "21X036-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E2D.M003", "dipPn": "B55.04E2D.0003", "fgPn": "M1199683-001$E50", "panel": 1, "lines": {"D2": "C"}}, {"id": "dip-124", "customer": "monica", "model": "C2195", "board": "C2195 SCM FIXTURE BOARD (WYMY)", "pcb": "23X31-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04E3K.M002", "dipPn": "B55.04E3K.0002", "fgPn": "B91.04E10.000M", "panel": 4, "lines": {"D2": "C"}}, {"id": "dip-125", "customer": "monica", "model": "C41A8", "board": "C41A8 MP MB KIT RNS ADI FIT W/-3_WYMY", "pcb": "22W000-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0T.M001", "dipPn": "B55.04Q0T.0001", "fgPn": "M1283205-002$B51", "panel": 1, "lines": {"D8": "A", "D13": "A"}}, {"id": "dip-126", "customer": "monica", "model": "C41A8", "board": "C41A8 MP PDB PCBA DEL.VR ON3V3 W/-3_MY", "pcb": "22X007-3", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04Q0L.M002", "dipPn": "B55.04Q0L.0002", "fgPn": "M1283201-005$A50", "panel": 3, "lines": {"D8": "A"}}, {"id": "dip-127", "customer": "monica", "model": "C2080", "board": "PCBA C2080 MP PCA W/INFN W/WBD WYMY TI P", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04F", "dipPn": "B55.03301.004F", "fgPn": "M1119344-003$H51", "panel": 1, "lines": {"D6": "A", "D1": "C", "D3": "C", "D5": "C"}}, {"id": "dip-128", "customer": "monica", "model": "C2080", "board": "PCBA C2080 MP PCA W/INFN W/WBD WYMY MPS", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04E", "dipPn": "B55.03301.004E", "fgPn": "M1119344-003$H50", "panel": 1, "lines": {"D3": "A", "D5": "A", "D6": "A"}}, {"id": "dip-129", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA C2080 MP PCA W/ON WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04Q", "dipPn": "B55.03301.004Q", "fgPn": "M1119344-004$G51", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-130", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA C2080 MP PCA W/ON WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04R", "dipPn": "B55.03301.004R", "fgPn": "M1119344-004$G52", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-131", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04T", "dipPn": "B55.03301.004T", "fgPn": "M1119344-003$H55", "panel": 1, "lines": {"D3": "A", "D5": "A"}}, {"id": "dip-132", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04S", "dipPn": "B55.03301.004S", "fgPn": "M1119344-003$H54", "panel": 1, "lines": {"D5": "A"}}, {"id": "dip-133", "customer": "monica", "model": "C2080", "board": "MB C2080 PCA KIT W/INFN W/WINBOND WYMY", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04N", "dipPn": "B55.03301.M04N", "fgPn": "M1119344-003$H52", "panel": 1, "lines": {"D3": "A"}}, {"id": "dip-134", "customer": "monica", "model": "C2080", "board": "MB C2080 PCBA W/INFN W/WINBOND WYMY TI", "pcb": "19W04-2", "pcbRev": "2", "side": "Top/Bottom", "smtPn": "B55.03301.M04P", "dipPn": "B55.03301.004P", "fgPn": "M1119344-003$H53", "panel": 1, "lines": {"D3": "A", "D9": "A"}}, {"id": "dip-135", "customer": "monica", "model": "A2030", "board": "CARD A2030 A2030 CROSICA MP PCIE PCA KIT", "pcb": "18X58-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.02502.M00A", "dipPn": "B55.02502.000A", "fgPn": "M1103804-001$F5", "panel": 2, "lines": {"D4": "A"}}, {"id": "dip-136", "customer": "monica", "model": "A2030", "board": "A2030 MP PCIE PCA KIT LOW PROFILE (WYMY)", "pcb": "18X58-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.02502.M00B", "dipPn": "B55.02502.000B", "fgPn": "M1129703-001$F5", "panel": 1, "lines": {"D4": "A"}}, {"id": "dip-137", "customer": "monica", "model": "C219B", "board": "MB C219B MP (REN) FIT 2ND WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0N.M002", "dipPn": "B55.10K0N.0002", "fgPn": "M1295166-002$C50", "panel": 1, "lines": {"D3": "A", "D8": "A", "D9": "A"}}, {"id": "dip-138", "customer": "monica", "model": "C219B", "board": "C219B MP MB PCBA (IFX) LOTES 3RD_WYMY", "pcb": "23W09-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.10K0P.M002", "dipPn": "B55.10K0P.0002", "fgPn": "M1295167-003$C50", "panel": 1, "lines": {"D3": "A"}}, {"id": "dip-139", "customer": "monica", "model": "M1120", "board": "CARD M1120 MP DCSCM W/ INF MXIC DP_MY(S)", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M003", "dipPn": "B55.04P1K.0003", "fgPn": "M1304365-002$A53", "panel": 4, "lines": {"D8": "A"}}, {"id": "dip-140", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM 1.2 PCBA W/IFX MXIC DP_MY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1J.M004", "dipPn": "B55.04P1J.0004", "fgPn": "M1304365-003$B50", "panel": 4, "lines": {"D9": "A"}}, {"id": "dip-141", "customer": "monica", "model": "M1120", "board": "M1120 MP DCSCM V1.2 KIT W/TI MXIC DP_WY", "pcb": "22X057-1", "pcbRev": "1", "side": "Top/Bottom", "smtPn": "B55.04P1K.M006", "dipPn": "B55.04P1K.0006", "fgPn": "M1304365-003$B51", "panel": 4, "lines": {"D8": "A"}}, {"id": "dip-142", "customer": "monica", "model": "M1120", "board": "BOARD M1120 TPM DEBUG_30U\" (S)", "pcb": "22Y007-1", "pcbRev": "1", "side": "Top", "smtPn": "B55.04P0Y.M002", "dipPn": "B55.04P0Y.0002", "fgPn": "M1280615-001$D50", "panel": 25, "lines": {"D4": "A"}}], "pfd": [{"id": "pfd-1", "customer": "Amber", "model": "Hornet", "pcb": "19W79-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-2", "customer": "Amber", "model": "Hornet", "pcb": "19W80-1", "pcbRev": "1", "side": "Top", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-3", "customer": "Amber", "model": "Teton2", "pcb": "23X55-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-4", "customer": "Amber", "model": "Teton2", "pcb": "23X12-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-5", "customer": "Amber", "model": "Teton2", "pcb": "23X15-1", "pcbRev": "25X06-1", "side": "Top", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-6", "customer": "Amber", "model": "Teton2PDS", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-7", "customer": "Amber", "model": "Teton2PDS", "pcb": "25X26-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-8", "customer": "Amber", "model": "Teton2PDS", "pcb": "25W13-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-9", "customer": "Amber", "model": "T3PDS", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-10", "customer": "Amber", "model": "T3PDS", "pcb": "26X15-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-11", "customer": "Amber", "model": "T3PDS", "pcb": "25W15-1M", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-12", "customer": "Amber", "model": "T3PDS", "pcb": "25W15-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-13", "customer": "Amber", "model": "Teton3", "pcb": "25X27-1A", "pcbRev": "1A", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-14", "customer": "Amber", "model": "Teton3", "pcb": "25X27-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-15", "customer": "Amber", "model": "T3M", "pcb": "25X06-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-16", "customer": "Amber", "model": "T3M", "pcb": "24W14-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-17", "customer": "Amber", "model": "T3M", "pcb": "25X15-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-18", "customer": "Amber", "model": "T3M", "pcb": "26W00-1M", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-19", "customer": "Amber", "model": "T3M", "pcb": "26W00-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-20", "customer": "Amber", "model": "T3M", "pcb": "25Y06-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-21", "customer": "Amber", "model": "T3M", "pcb": "25X26-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-22", "customer": "Amber", "model": "T3M", "pcb": "25X25-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-23", "customer": "Amber", "model": "Nanaka", "pcb": "24W06-2", "pcbRev": "2", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-24", "customer": "Amber", "model": "Nanaka", "pcb": "24X33-2", "pcbRev": "2", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-25", "customer": "Amber", "model": "Nanaka", "pcb": "26X20-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-26", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y03-1", "pcbRev": "1", "side": "Top", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-27", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y02-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-28", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y02-2", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-29", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y01-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-30", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y01-2", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-31", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y04-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-32", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y04-2", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-33", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y05-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-34", "customer": "Amber", "model": "Goshin Bansai", "pcb": "25Y05-2", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-35", "customer": "Fiona", "model": "GC", "pcb": "20X055-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-36", "customer": "Fiona", "model": "GC", "pcb": "20X054-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-37", "customer": "Fiona", "model": "GC 2.0", "pcb": "25X50-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-38", "customer": "Fiona", "model": "GC 2.0", "pcb": "25X51-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-39", "customer": "Fiona", "model": "GC 2.0", "pcb": "25X05-2", "pcbRev": "2", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Left-to-Right", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}, {"id": "pfd-40", "customer": "Fiona", "model": "Halfdome", "pcb": "22Y008-1", "pcbRev": "1", "side": "Top/Bottom", "remark": "", "stations": {"SMT: Loader": "Left-to-Right", "SMT: Printer": "Left-to-Right", "SMT: SPI/Pre/Post AOI": "Left-to-Right", "SMT: Mounter": "Left-to-Right", "SMT: Side Insert": "Right-to-Left", "SMT: Reflow": "Left-to-Right", "DIP: Router": "Left-to-Right", "DIP: Auto-Insertion": "Left-to-Right", "DIP: Wave solder": "Left-to-Right", "DIP: Press-fit": "Left-to-Right", "DIP: AXI": "Left-to-Right", "DIP: Final-AOI": "Left-to-Right"}}], "npi": [{"id": "npi-1", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "B55.04P1K.M00A REV2 (copy B55.04P1K.M006) - 18 May (ignore dulu)", "photo": ""}, {"id": "npi-2", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B55.04P1J.M004 REV7 (copy B55.04P1J.M006) - 18 May (ignore dulu) S2", "photo": ""}, {"id": "npi-3", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "B55.10H21.M001 REV3 (copy B55.10H0G.M007) - TBC", "photo": ""}, {"id": "npi-4", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "21w000-1 B55.04E3C.M004 (copy B55.04E3C.M002) - 7 may,S8 - Done", "photo": ""}, {"id": "npi-5", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "21w000-1 B55.04E3D.M006 (copy B55.04E3D.M001) - TBA(june) S8Done", "photo": ""}, {"id": "npi-6", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "21X050-1 B55.04E2S.M00B REV 3 (copy B55.04E2S.M005) 25 may S14  Done", "photo": ""}, {"id": "npi-7", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "21W000-1 B55.04E2T.M005 REV 5 (copy B55.04E2T.M004) 25 may S8Done", "photo": ""}, {"id": "npi-8", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23W11-1 B55.10H1X.M001 REV3 (copy B55.10H0F.M00L) 4 may, S6DONE", "photo": ""}, {"id": "npi-9", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23W11-1 B55.10H1Y.M001 REV3 (copy B55.10H0F.M00P) 4 may, S11DONE", "photo": ""}, {"id": "npi-10", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23W11-1 B55.10H0F.M00K REV16 ( copy B55.10H0F.M00L - del R1233, add R1230) 20 may, S9DONE", "photo": ""}, {"id": "npi-11", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23X44-1 B55.10H21.M004 REV3 (COPY B55.10H0G.M007) 20 may, S11DONE", "photo": ""}, {"id": "npi-12", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23X44-1 B55.10H21.M005 REV3 (copy B55.10H0G.M008) 21 may, S11DONE", "photo": ""}, {"id": "npi-13", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "S2295 PDB B55.04E2S.M005 - S14 - 11 MAYdone", "photo": ""}, {"id": "npi-14", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "C2195 RISER FRONT B55.04E2E.M003 -S14 - 14 May", "photo": ""}, {"id": "npi-15", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "C2195 PIN RISER B55.04E26.M003 - S14 - 15 May", "photo": ""}, {"id": "npi-16", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "M1120 TPM B55.04P0Y.M002 -S12", "photo": ""}, {"id": "npi-17", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "M1120 MB B55.04P1K.M006 - S12", "photo": ""}, {"id": "npi-18", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "S2295 B55.04E43.M002 ( only part difference with B55.04E43.M001 -current crb at S3, need to sync at actual line)- No Line or date yet", "photo": ""}, {"id": "npi-19", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23X44-1 B55.10H0N.M008 REV6 - NEED VAYO (too many changes) 4 June S11", "photo": ""}, {"id": "npi-20", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23X44-1 B55.10H0N.M009 REV5 - NEED VAYO (too many changes) 9 June S11", "photo": ""}, {"id": "npi-21", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "22X036-1 B55.10H0N.M006 REV5 (COPY B55.10H0P.M004) 5 JUN S9 done", "photo": ""}, {"id": "npi-22", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "15742-2M B55.10H0F.M01B REV5 (COPY B55.10H0M.M004 add loc R13, R3) 2 June S9", "photo": ""}, {"id": "npi-23", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "23W11-1 B55.10H0F.M00N REV19 copy dari B55.10H0F.M00P (add R1230, del R1233)16 June S10", "photo": ""}, {"id": "npi-24", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "GROUND FLOOR PROGRAM", "photo": ""}, {"id": "npi-25", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B55.1170D.M001 24X33-2 S16", "photo": ""}, {"id": "npi-26", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B55.1170D.M002 24X33-2 S16", "photo": ""}, {"id": "npi-27", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B55.11X2S.M001 25X25-1 S16", "photo": ""}, {"id": "npi-28", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B55.11U0L.M001 25X27-1A S15", "photo": ""}, {"id": "npi-29", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "Gonshin 1.1", "photo": ""}, {"id": "npi-30", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "T3M-New Model", "photo": ""}, {"id": "npi-31", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "T3PDS new PN", "photo": ""}, {"id": "npi-32", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "GC New PN", "photo": ""}, {"id": "npi-33", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "Monica C2195 (New PN)", "photo": ""}, {"id": "npi-34", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "YV4 New PN", "photo": ""}, {"id": "npi-35", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "S2295 NEW PN", "photo": ""}, {"id": "npi-36", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "GC2.0 New PN", "photo": ""}, {"id": "npi-37", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "GC2 FDPB 25X50-1  ( B55.11K0G.M001 > B55.11K0G.M004)", "photo": ""}, {"id": "npi-38", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "Difference: Change PN and remove 3 loc (PCN1,PCN2,PCN3)", "photo": ""}, {"id": "npi-39", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "GC2 RDPB 25X51-1 ( B55.11K0H.M001 > B55.11K0H.M004 )", "photo": ""}, {"id": "npi-40", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "Difference: Change PN only", "photo": ""}, {"id": "npi-41", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "T3PDS New PN", "photo": ""}, {"id": "npi-42", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "T3PDS MP SWITCH FPB NEW PN (25X25-1)", "photo": ""}, {"id": "npi-43", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B91.11X10.0025    >    B91.11X10.002C (Diff: Add and change the PN)    S13/D13", "photo": ""}, {"id": "npi-44", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "B91.11X10.0025    >    B91.11X10.002D (Diff: Add and change the PN)   S13/D13", "photo": ""}, {"id": "npi-45", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "S2295 NEW PN", "photo": ""}, {"id": "npi-46", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "C219B NEW PN", "photo": ""}, {"id": "npi-47", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "New Model Nanaka", "photo": ""}, {"id": "npi-48", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "Line Qual", "photo": ""}, {"id": "npi-49", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "HNIO NEW P/N", "photo": ""}, {"id": "npi-50", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "K2V4 NEW P/N", "photo": ""}, {"id": "npi-51", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "T3PDS New PN", "photo": ""}, {"id": "npi-52", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "New P/N T3M", "photo": ""}, {"id": "npi-53", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "COMPARE WITH T2PDS B91.11X10.0003", "photo": ""}, {"id": "npi-54", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "New line transfer (Build at line 3 before)", "photo": ""}, {"id": "npi-55", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "M1120 DC SCM New PN: F50 & F51", "photo": ""}, {"id": "npi-56", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25X25-1        B55.11X5Y.M001 rev6 copy B55.11X7D.M001 S13 8/12", "photo": ""}, {"id": "npi-57", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25X25-1        B55.11X5K.M001 REV5 kena buat macro. totally diff S13 10/12", "photo": ""}, {"id": "npi-58", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "22X057-1    B55.04P1K.M00C copy B55.04P1K.M00A..delete loc PU2/PR15 S8  1/12/26", "photo": ""}, {"id": "npi-59", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "22X057-1    B55.04P1J.M007 copy B55.04P1J.M004..delete loc PU2/PR15  S8", "photo": ""}, {"id": "npi-60", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25W15-1     B55.11X6F.M001 REV6 copy X77, DEL CN28,CN36,CN41,PC778,PC781,PC785,PR940,PR947 ADD PC779,PC784  S15 7/12", "photo": ""}, {"id": "npi-61", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25W15-1M     B55.11X6M.M001 REV6 copy B55.11X78.M001 del CN28,CN36,CN41,PC778,PC781,PC785,PR940,PR947 ADD PC779,PC784   S15 14/12", "photo": ""}, {"id": "npi-62", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25W15-1     B55.11X5T.M001 REV7 same as B55.11X6F.M001 S15 15/12", "photo": ""}, {"id": "npi-63", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "25W15-1M   B55.11X6J.M001 re6 same as B55.11X6M.M001 S15 21/12", "photo": ""}, {"id": "npi-64", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "TRANSFER LINE", "photo": ""}, {"id": "npi-65", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "Done", "remark": "S19 LINE QUAL  B55.10K0N.M007, last run S3 1/12/26", "photo": ""}, {"id": "npi-66", "model": "", "pcb": "", "line": "", "buildDate": "", "status": "In Progress", "remark": "C219B NEW PN", "photo": ""}]};
+    const S_LINES = Array.from({ length: 20 }, (_, i) => `S${i + 1}`);
+    const D_LINES = Array.from({ length: 20 }, (_, i) => `D${i + 1}`);
+    const DEFAULT_STATIONS = [
+      "SMT: Loader", "SMT: Printer", "SMT: SPI/Pre/Post AOI",
+      "SMT: Mounter", "SMT: Side Insert", "SMT: Reflow",
+      "DIP: Router", "DIP: Auto-Insertion", "DIP: Wave solder",
+      "DIP: Press-fit", "DIP: AXI", "DIP: Final-AOI"
+    ];
+
+    let state = loadState();
+    let smtSelectedLine = null;
+    let dipSelectedLine = null;
+    let selectedStationFilter = "ALL";
+    let pendingPhotoDataUrl = "";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data) {
+            document.getElementById("dataSourceLabel").textContent = parsed.label || "Loaded: Saved Session";
+            return {
+              label: parsed.label || "Loaded: Saved Session",
+              stations: Array.isArray(parsed.stations) && parsed.stations.length ? parsed.stations : [...DEFAULT_STATIONS],
+              data: parsed.data
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        label: "Loaded: v14 Workbook",
+        stations: [...DEFAULT_STATIONS],
+        data: JSON.parse(JSON.stringify(DEFAULT_SEED))
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          label: state.label,
+          stations: state.stations,
+          data: state.data
+        }));
+      } catch (e) {}
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "smt") smtChart.resize();
+        if (btn.dataset.tab === "dip") dipChart.resize();
+      });
+    });
+
+    // Helper: create horizontal line bar chart (S1-S20 or D1-D20)
+    function createLineChart(canvasId, lineLabels, onSelectFn) {
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      return new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: lineLabels,
+          datasets: [
+            {
+              label: "Qualified Boards",
+              data: lineLabels.map(() => 0),
+              backgroundColor: lineLabels.map(() => "#16a34a"),
+              borderRadius: 6
+            },
+            {
+              label: "Target Benchmark",
+              data: lineLabels.map(() => 25),
+              type: "line",
+              borderColor: "#2563eb",
+              borderWidth: 2,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              onSelectFn(lineLabels[elements[0].index]);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} Boards` }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "Qualified PCBA Count (Boards)" } },
+            x: { title: { display: true, text: "Line" } }
+          }
+        }
+      });
+    }
+
+    const smtChart = createLineChart("smtChart", S_LINES, line => {
+      smtSelectedLine = smtSelectedLine === line ? null : line;
+      renderSMT();
+    });
+
+    const dipChart = createLineChart("dipChart", D_LINES, line => {
+      dipSelectedLine = dipSelectedLine === line ? null : line;
+      renderDIP();
+    });
+
+    function populateDropdowns() {
+      const fillSelect = (el, values, allLabel) => {
+        const prev = el.value || "ALL";
+        const unique = [...new Set(values.filter(Boolean))].sort();
+        el.innerHTML = `<option value="ALL">${allLabel}</option>` +
+          unique.map(v => `<option value="${v}">${v}</option>`).join("");
+        el.value = unique.includes(prev) ? prev : "ALL";
+      };
+      fillSelect(document.getElementById("smtCustFilter"), state.data.smt.map(r => r.customer), "All Customers");
+      fillSelect(document.getElementById("smtPcbFilter"), state.data.smt.map(r => r.pcb), "All PCB P/Ns");
+      fillSelect(document.getElementById("dipCustFilter"), state.data.dip.map(r => r.customer), "All Customers");
+      fillSelect(document.getElementById("dipPcbFilter"), state.data.dip.map(r => r.pcb), "All PCB P/Ns");
+    }
+
+    function renderLineTab({
+      records, lines, chart, selectedLine, benchmark,
+      totalEl, boardsEl, peakEl, activeEl, aboveEl,
+      sliderValEl, lineTitleEl, resetLineBtn, lineBodyEl,
+      detailTitleEl, rowCountEl, detailBodyEl,
+      custFilterVal, pcbFilterVal, searchVal, onToggleLine, onDeleteRow
+    }) {
+      sliderValEl.textContent = `${benchmark} Boards`;
+      const q = searchVal.trim().toLowerCase();
+      const base = records.filter(r => {
+        if (custFilterVal !== "ALL" && r.customer !== custFilterVal) return false;
+        if (pcbFilterVal !== "ALL" && r.pcb !== pcbFilterVal) return false;
+        if (q) {
+          const hay = `${r.customer} ${r.model} ${r.board} ${r.pcb} ${r.smtPn} ${r.dipPn} ${r.fgPn}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const stats = lines.map(line => ({
+        label: line,
+        value: base.filter(r => Boolean(r.lines && r.lines[line])).length
+      }));
+
+      const totalSlots = stats.reduce((s, d) => s + d.value, 0);
+      const peak = stats.reduce((m, d) => d.value > m.value ? d : m, stats[0] || { label: "—", value: 0 });
+      const activeCount = stats.filter(d => d.value > 0).length;
+      const aboveCount = stats.filter(d => d.value >= benchmark && d.value > 0).length;
+
+      totalEl.textContent = totalSlots.toLocaleString();
+      boardsEl.textContent = `${base.length} PCBAs matched`;
+      peakEl.textContent = peak.value > 0 ? `${peak.label} (${peak.value})` : "0";
+      activeEl.textContent = `${activeCount} / ${lines.length}`;
+      aboveEl.textContent = `${aboveCount} Lines`;
+
+      chart.data.datasets[0].data = stats.map(d => d.value);
+      chart.data.datasets[0].backgroundColor = stats.map(d => {
+        if (selectedLine && d.label !== selectedLine) return "#cbd5e1";
+        if (d.value === 0) return "#94a3b8";
+        return d.value >= benchmark ? "#16a34a" : "#ea580c";
+      });
+      chart.data.datasets[1].data = lines.map(() => benchmark);
+      chart.update();
+
+      const visibleLines = selectedLine ? stats.filter(d => d.label === selectedLine) : stats;
+      lineTitleEl.textContent = selectedLine ? `Line Summary: ${selectedLine}` : `Line Summary (${lines[0]}–${lines[lines.length - 1]})`;
+      resetLineBtn.style.display = selectedLine ? "inline-block" : "none";
+
+      lineBodyEl.innerHTML = visibleLines.map(d => {
+        const diff = d.value - benchmark;
+        const diffTxt = diff >= 0 ? `+${diff}` : `${diff}`;
+        let badge = `<span class="badge badge-healthy">On / Above Target</span>`;
+        if (d.value === 0) badge = `<span class="badge badge-zero">Idle / Unassigned</span>`;
+        else if (d.value < benchmark) badge = `<span class="badge badge-low">Below Target</span>`;
+        return `
+          <tr class="clickable-row ${selectedLine === d.label ? "selected-row" : ""}" data-line="${d.label}">
+            <td><strong>${d.label}</strong></td>
+            <td>${d.value} Boards</td>
+            <td>${diffTxt} Boards</td>
+            <td>${badge}</td>
+          </tr>
+        `;
+      }).join("");
+
+      lineBodyEl.querySelectorAll("tr[data-line]").forEach(tr => {
+        tr.addEventListener("click", () => onToggleLine(tr.dataset.line));
+      });
+
+      const detailRows = selectedLine ? base.filter(r => Boolean(r.lines && r.lines[selectedLine])) : base;
+      detailTitleEl.textContent = selectedLine ? `Qualified PCBAs on ${selectedLine}` : "Masterlist Records";
+      rowCountEl.textContent = `${detailRows.length} PCBAs`;
+
+      detailBodyEl.innerHTML = detailRows.map(r => {
+        const badges = lines.filter(l => r.lines && r.lines[l])
+          .map(l => `<span class="badge ${l === selectedLine ? "badge-healthy" : "badge-rev"}">${l} (Rev ${r.lines[l]})</span>`)
+          .join("");
+        return `
+          <tr>
+            <td>${r.customer || ""}</td>
+            <td><strong>${r.model || ""}</strong></td>
+            <td>${r.board || ""}</td>
+            <td><strong>${r.pcb || ""}</strong></td>
+            <td>${r.side || ""}</td>
+            <td>${r.smtPn || ""}</td>
+            <td>${r.dipPn || ""}</td>
+            <td>${r.fgPn || ""}</td>
+            <td>${badges || '<span class="badge badge-zero">Unassigned</span>'}</td>
+            <td><button class="btn btn-danger btn-sm del-rec-btn" data-id="${r.id}">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      detailBodyEl.querySelectorAll(".del-rec-btn").forEach(btn => {
+        btn.addEventListener("click", () => onDeleteRow(btn.dataset.id));
+      });
+    }
+
+    function renderSMT() {
+      renderLineTab({
+        records: state.data.smt,
+        lines: S_LINES,
+        chart: smtChart,
+        selectedLine: smtSelectedLine,
+        benchmark: Number(document.getElementById("smtSlider").value),
+        totalEl: document.getElementById("smtKpiTotal"),
+        boardsEl: document.getElementById("smtKpiBoards"),
+        peakEl: document.getElementById("smtKpiPeak"),
+        activeEl: document.getElementById("smtKpiActive"),
+        aboveEl: document.getElementById("smtKpiAbove"),
+        sliderValEl: document.getElementById("smtSliderVal"),
+        lineTitleEl: document.getElementById("smtLineTitle"),
+        resetLineBtn: document.getElementById("smtResetLineBtn"),
+        lineBodyEl: document.getElementById("smtLineBody"),
+        detailTitleEl: document.getElementById("smtDetailTitle"),
+        rowCountEl: document.getElementById("smtRowCount"),
+        detailBodyEl: document.getElementById("smtDetailBody"),
+        custFilterVal: document.getElementById("smtCustFilter").value,
+        pcbFilterVal: document.getElementById("smtPcbFilter").value,
+        searchVal: document.getElementById("smtSearch").value,
+        onToggleLine: l => { smtSelectedLine = smtSelectedLine === l ? null : l; renderSMT(); },
+        onDeleteRow: id => {
+          state.data.smt = state.data.smt.filter(x => x.id !== id);
+          saveState();
+          populateDropdowns();
+          renderSMT();
+        }
+      });
+    }
+
+    function renderDIP() {
+      renderLineTab({
+        records: state.data.dip,
+        lines: D_LINES,
+        chart: dipChart,
+        selectedLine: dipSelectedLine,
+        benchmark: Number(document.getElementById("dipSlider").value),
+        totalEl: document.getElementById("dipKpiTotal"),
+        boardsEl: document.getElementById("dipKpiBoards"),
+        peakEl: document.getElementById("dipKpiPeak"),
+        activeEl: document.getElementById("dipKpiActive"),
+        aboveEl: document.getElementById("dipKpiAbove"),
+        sliderValEl: document.getElementById("dipSliderVal"),
+        lineTitleEl: document.getElementById("dipLineTitle"),
+        resetLineBtn: document.getElementById("dipResetLineBtn"),
+        lineBodyEl: document.getElementById("dipLineBody"),
+        detailTitleEl: document.getElementById("dipDetailTitle"),
+        rowCountEl: document.getElementById("dipRowCount"),
+        detailBodyEl: document.getElementById("dipDetailBody"),
+        custFilterVal: document.getElementById("dipCustFilter").value,
+        pcbFilterVal: document.getElementById("dipPcbFilter").value,
+        searchVal: document.getElementById("dipSearch").value,
+        onToggleLine: l => { dipSelectedLine = dipSelectedLine === l ? null : l; renderDIP(); },
+        onDeleteRow: id => {
+          state.data.dip = state.data.dip.filter(x => x.id !== id);
+          saveState();
+          populateDropdowns();
+          renderDIP();
+        }
+      });
+    }
+
+    // ==================== PROCESS FLOW DIRECTION ====================
+    function renderStationFilterBar() {
+      const bar = document.getElementById("stationFilterBar");
+      const allBtn = `<button class="btn-station ${selectedStationFilter === "ALL" ? "active" : ""}" data-st="ALL">All Stations</button>`;
+      const stBtns = state.stations.map(st =>
+        `<button class="btn-station ${selectedStationFilter === st ? "active" : ""}" data-st="${st}">${st}</button>`
+      ).join("");
+      bar.innerHTML = allBtn + stBtns;
+      bar.querySelectorAll("button[data-st]").forEach(b => {
+        b.addEventListener("click", () => {
+          selectedStationFilter = b.dataset.st;
+          renderPFD();
+        });
+      });
+    }
+
+    function renderPFD() {
+      renderStationFilterBar();
+      const visibleStations = selectedStationFilter === "ALL"
+        ? state.stations
+        : state.stations.filter(s => s === selectedStationFilter);
+
+      const dirFilter = document.getElementById("pfdDirFilter").value;
+      const q = document.getElementById("pfdSearch").value.trim().toLowerCase();
+
+      const filtered = state.data.pfd.filter(row => {
+        if (q) {
+          const hay = `${row.customer} ${row.model} ${row.pcb} ${row.remark || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (dirFilter !== "ALL") {
+          const matchesAny = visibleStations.some(st => (row.stations?.[st] || "Left-to-Right") === dirFilter);
+          if (!matchesAny) return false;
+        }
+        return true;
+      });
+
+      const headHtml = `
+        <th>Customer</th>
+        <th>Model</th>
+        <th>PCB P/N</th>
+        <th>Side</th>
+        ${visibleStations.map(st => `<th>${st}</th>`).join("")}
+        <th>Remark</th>
+        <th>Action</th>
+      `;
+      document.getElementById("pfdTableHead").innerHTML = headHtml;
+      document.getElementById("pfdRowCount").textContent = `${filtered.length} Rows`;
+
+      document.getElementById("pfdTableBody").innerHTML = filtered.map(row => {
+        const stationCells = visibleStations.map(st => {
+          const cur = row.stations?.[st] || "Left-to-Right";
+          return `
+            <td>
+              <select class="pfd-dir-select" data-id="${row.id}" data-st="${st}">
+                <option value="Left-to-Right" ${cur === "Left-to-Right" ? "selected" : ""}>Left-to-Right</option>
+                <option value="Right-to-Left" ${cur === "Right-to-Left" ? "selected" : ""}>Right-to-Left</option>
+                <option value="N/A" ${cur === "N/A" ? "selected" : ""}>N/A</option>
+              </select>
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td>${row.customer || ""}</td>
+            <td><strong>${row.model || ""}</strong></td>
+            <td><strong>${row.pcb || ""}</strong></td>
+            <td>${row.side || ""}</td>
+            ${stationCells}
+            <td><input type="text" class="pfd-remark-input" data-id="${row.id}" value="${row.remark || ""}" placeholder="Remark..." style="width:130px;" /></td>
+            <td><button class="btn btn-danger btn-sm del-pfd-btn" data-id="${row.id}">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".pfd-dir-select").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const rec = state.data.pfd.find(x => x.id === sel.dataset.id);
+          if (rec) {
+            if (!rec.stations) rec.stations = {};
+            rec.stations[sel.dataset.st] = sel.value;
+            saveState();
+          }
+        });
+      });
+
+      document.querySelectorAll(".pfd-remark-input").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const rec = state.data.pfd.find(x => x.id === inp.dataset.id);
+          if (rec) {
+            rec.remark = inp.value;
+            saveState();
+          }
+        });
+      });
+
+      document.querySelectorAll(".del-pfd-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.data.pfd = state.data.pfd.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderPFD();
+        });
+      });
+    }
+
+    document.getElementById("addStationBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newStationName");
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!state.stations.includes(name)) {
+        state.stations.push(name);
+        saveState();
+      }
+      inp.value = "";
+      renderPFD();
+    });
+
+    // ==================== NPI & NEW LINE QUAL ====================
+    document.getElementById("npiPhotoInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) { pendingPhotoDataUrl = ""; return; }
+      const reader = new FileReader();
+      reader.onload = evt => {
+        pendingPhotoDataUrl = evt.target.result;
+        document.getElementById("npiPhotoPreviewName").textContent = `Photo attached: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("npiAddBtn").addEventListener("click", () => {
+      const model = document.getElementById("npiModelInput").value.trim();
+      const pcb = document.getElementById("npiPcbInput").value.trim();
+      const line = document.getElementById("npiLineInput").value.trim();
+      const buildDate = document.getElementById("npiDateInput").value;
+      const status = document.getElementById("npiStatusInput").value;
+      const remark = document.getElementById("npiRemarkInput").value.trim();
+
+      if (!model && !pcb && !line && !remark) {
+        alert("Please key in Model, PCB P/N, Line, or Remark.");
+        return;
+      }
+
+      state.data.npi.unshift({
+        id: `npi-${Date.now()}`,
+        model,
+        pcb,
+        line,
+        buildDate,
+        status,
+        remark,
+        photo: pendingPhotoDataUrl
+      });
+
+      saveState();
+      document.getElementById("npiModelInput").value = "";
+      document.getElementById("npiPcbInput").value = "";
+      document.getElementById("npiLineInput").value = "";
+      document.getElementById("npiDateInput").value = "";
+      document.getElementById("npiRemarkInput").value = "";
+      document.getElementById("npiPhotoInput").value = "";
+      document.getElementById("npiPhotoPreviewName").textContent = "";
+      pendingPhotoDataUrl = "";
+      renderNPI();
+    });
+
+    function getStatusBadge(st) {
+      if (st === "Done") return `<span class="badge badge-healthy">Done</span>`;
+      if (st === "Conditional") return `<span class="badge badge-low">Conditional</span>`;
+      if (st === "Pending Qual") return `<span class="badge badge-rev">Pending Qual</span>`;
+      return `<span class="badge badge-info">In Progress</span>`;
+    }
+
+    function renderNPI() {
+      const stFilter = document.getElementById("npiStatusFilter").value;
+      const q = document.getElementById("npiSearch").value.trim().toLowerCase();
+
+      const list = state.data.npi.filter(item => {
+        if (stFilter !== "ALL" && item.status !== stFilter) return false;
+        if (q) {
+          const hay = `${item.model} ${item.pcb} ${item.line} ${item.buildDate} ${item.status} ${item.remark}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("npiRowCount").textContent = `${list.length} Records`;
+      document.getElementById("npiTableBody").innerHTML = list.map(item => `
+        <tr>
+          <td><strong>${item.model || "—"}</strong></td>
+          <td><strong>${item.pcb || "—"}</strong></td>
+          <td>${item.line || "—"}</td>
+          <td>${item.buildDate || "—"}</td>
+          <td>
+            <select class="npi-status-select" data-id="${item.id}" style="margin-bottom:4px;">
+              <option value="In Progress" ${item.status === "In Progress" ? "selected" : ""}>In Progress</option>
+              <option value="Pending Qual" ${item.status === "Pending Qual" ? "selected" : ""}>Pending Qual</option>
+              <option value="Conditional" ${item.status === "Conditional" ? "selected" : ""}>Conditional</option>
+              <option value="Done" ${item.status === "Done" ? "selected" : ""}>Done</option>
+            </select>
+            <div>${getStatusBadge(item.status)}</div>
+          </td>
+          <td><input type="text" class="npi-remark-edit" data-id="${item.id}" value="${(item.remark || "").replace(/"/g, "&quot;")}" style="width:220px;" /></td>
+          <td>
+            ${item.photo
+              ? `<img src="${item.photo}" class="photo-thumb" onclick="openPhotoModal('${item.photo}')" title="Click to view full photo" />`
+              : `<span class="badge badge-zero">No Photo</span>`}
+          </td>
+          <td><button class="btn btn-danger btn-sm del-npi-btn" data-id="${item.id}">Delete</button></td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll(".npi-status-select").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const rec = state.data.npi.find(x => x.id === sel.dataset.id);
+          if (rec) { rec.status = sel.value; saveState(); renderNPI(); }
+        });
+      });
+
+      document.querySelectorAll(".npi-remark-edit").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const rec = state.data.npi.find(x => x.id === inp.dataset.id);
+          if (rec) { rec.remark = inp.value; saveState(); }
+        });
+      });
+
+      document.querySelectorAll(".del-npi-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.data.npi = state.data.npi.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderNPI();
+        });
+      });
+    }
+
+    function openPhotoModal(src) {
+      document.getElementById("photoModalImg").src = src;
+      document.getElementById("photoModal").style.display = "flex";
+    }
+
+    // Delete Tab Data buttons per tab
+    document.getElementById("smtDeleteAllBtn").addEventListener("click", () => {
+      if (confirm("Delete all records in SMT Masterlist tab?")) {
+        state.data.smt = []; smtSelectedLine = null; saveState(); populateDropdowns(); renderSMT();
+      }
+    });
+    document.getElementById("dipDeleteAllBtn").addEventListener("click", () => {
+      if (confirm("Delete all records in DIP Masterlist tab?")) {
+        state.data.dip = []; dipSelectedLine = null; saveState(); populateDropdowns(); renderDIP();
+      }
+    });
+    document.getElementById("pfdDeleteAllBtn").addEventListener("click", () => {
+      if (confirm("Delete all rows in Process Flow Direction tab?")) {
+        state.data.pfd = []; saveState(); renderPFD();
+      }
+    });
+    document.getElementById("npiDeleteAllBtn").addEventListener("click", () => {
+      if (confirm("Delete all records in NPI & New Line Qual tab?")) {
+        state.data.npi = []; saveState(); renderNPI();
+      }
+    });
+
+    // .xlsx Import parser
+    document.getElementById("xlsxFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const wb = XLSX.read(evt.target.result, { type: "binary" });
+
+        // Parse SMT Masterlist
+        const smtSheetName = wb.SheetNames.find(n => n.trim().toLowerCase() === "smt masterlist");
+        if (smtSheetName) {
+          const matrix = XLSX.utils.sheet_to_json(wb.Sheets[smtSheetName], { header: 1, defval: "" });
+          if (matrix.length > 1) {
+            const h = matrix[0].map(x => String(x).trim());
+            const col = name => h.findIndex(x => x.toLowerCase() === name.toLowerCase());
+            const lineCols = S_LINES.map(l => ({ l, idx: h.findIndex(x => x.toUpperCase() === l) })).filter(x => x.idx !== -1);
+            const parsedSmt = [];
+            let lc="", lm="", lb="", lp="", lr="", ls="";
+            for (let r = 1; r < matrix.length; r++) {
+              const row = matrix[r];
+              const c = col("Customer") >= 0 ? String(row[col("Customer")]).trim() : "";
+              const m = col("Model") >= 0 ? String(row[col("Model")]).trim() : "";
+              const b = col("PCB Board Name") >= 0 ? String(row[col("PCB Board Name")]).trim() : "";
+              const p = col("PCB P/N") >= 0 ? String(row[col("PCB P/N")]).trim() : "";
+              const rv = col("PCB REV") >= 0 ? String(row[col("PCB REV")]).trim() : "";
+              const s = col("Side") >= 0 ? String(row[col("Side")]).trim() : "";
+              const smtPn = col("SMT P/N") >= 0 ? String(row[col("SMT P/N")]).trim() : "";
+              const dipPn = col("DIP P/N") >= 0 ? String(row[col("DIP P/N")]).trim() : "";
+              const fgPn = col("FG P/N") >= 0 ? String(row[col("FG P/N")]).trim() : "";
+              if (c && c !== "n") lc = c;
+              if (m) lm = m; if (b) lb = b; if (p) lp = p; if (rv) lr = rv; if (s) ls = s;
+              if (!smtPn && !dipPn && !fgPn) continue;
+              const lines = {};
+              lineCols.forEach(({ l, idx }) => {
+                if (row[idx] === true || String(row[idx]).trim().toUpperCase() === "TRUE") {
+                  lines[l] = String(row[idx + 1] || "A").trim() || "A";
+                }
+              });
+              parsedSmt.push({ id: `smt-${r}`, customer: lc, model: lm, board: lb, pcb: lp, pcbRev: lr, side: ls, smtPn, dipPn, fgPn, lines });
+            }
+            if (parsedSmt.length) state.data.smt = parsedSmt;
+          }
+        }
+
+        // Parse DIP Masterlist into D1-D20 structure
+        const dipSheetName = wb.SheetNames.find(n => n.trim().toLowerCase() === "dip masterlist");
+        if (dipSheetName) {
+          const matrix = XLSX.utils.sheet_to_json(wb.Sheets[dipSheetName], { header: 1, defval: "" });
+          const parsedDip = [];
+          let dc="", dm="", db="", dp="", dr="", ds="", cur=null;
+          for (let r = 3; r < matrix.length; r++) {
+            const row = matrix[r];
+            const c = String(row[1] || "").trim();
+            const m = String(row[2] || "").trim();
+            const b = String(row[3] || "").trim();
+            const p = String(row[4] || "").trim();
+            const rv = String(row[5] || "").trim();
+            const s = String(row[6] || "").trim();
+            const smtPn = String(row[7] || "").trim();
+            const dipPn = String(row[8] || "").trim();
+            const fgPn = String(row[9] || "").trim();
+            const dlineRaw = String(row[11] || "").trim().toUpperCase();
+            const drev = String(row[12] || "").trim() || "A";
+            if (c && c !== "n") dc = c;
+            if (m) dm = m; if (b) db = b; if (p) dp = p; if (rv) dr = rv; if (s) ds = s;
+            if (smtPn || dipPn || fgPn) {
+              cur = { id: `dip-${r}`, customer: dc, model: dm, board: db, pcb: dp, pcbRev: dr, side: ds, smtPn, dipPn, fgPn, lines: {} };
+              parsedDip.push(cur);
+            }
+            if (cur && dlineRaw) {
+              const norm = dlineRaw.startsWith("S") && /^\d+$/.test(dlineRaw.slice(1)) ? "D" + dlineRaw.slice(1) : dlineRaw;
+              if (D_LINES.includes(norm)) cur.lines[norm] = drev;
+            }
+          }
+          if (parsedDip.length) state.data.dip = parsedDip;
+        }
+
+        state.label = `Loaded: ${file.name}`;
+        document.getElementById("dataSourceLabel").textContent = state.label;
+        saveState();
+        populateDropdowns();
+        renderAll();
+      };
+      reader.readAsBinaryString(file);
+    });
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        label: "Loaded: v14 Workbook",
+        stations: [...DEFAULT_STATIONS],
+        data: JSON.parse(JSON.stringify(DEFAULT_SEED))
+      };
+      smtSelectedLine = null;
+      dipSelectedLine = null;
+      selectedStationFilter = "ALL";
+      document.getElementById("dataSourceLabel").textContent = state.label;
+      populateDropdowns();
+      renderAll();
+    });
+
+    // Event listeners for filters & sliders
+    ["smtCustFilter", "smtPcbFilter", "smtSearch", "smtSlider"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "smtSearch" ? "input" : "change", renderSMT);
+    });
+    document.getElementById("smtSlider").addEventListener("input", renderSMT);
+    document.getElementById("smtResetLineBtn").addEventListener("click", () => { smtSelectedLine = null; renderSMT(); });
+    document.getElementById("smtClearBtn").addEventListener("click", () => {
+      document.getElementById("smtCustFilter").value = "ALL";
+      document.getElementById("smtPcbFilter").value = "ALL";
+      document.getElementById("smtSearch").value = "";
+      smtSelectedLine = null;
+      renderSMT();
+    });
+
+    ["dipCustFilter", "dipPcbFilter", "dipSearch", "dipSlider"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "dipSearch" ? "input" : "change", renderDIP);
+    });
+    document.getElementById("dipSlider").addEventListener("input", renderDIP);
+    document.getElementById("dipResetLineBtn").addEventListener("click", () => { dipSelectedLine = null; renderDIP(); });
+    document.getElementById("dipClearBtn").addEventListener("click", () => {
+      document.getElementById("dipCustFilter").value = "ALL";
+      document.getElementById("dipPcbFilter").value = "ALL";
+      document.getElementById("dipSearch").value = "";
+      dipSelectedLine = null;
+      renderDIP();
+    });
+
+    document.getElementById("pfdDirFilter").addEventListener("change", renderPFD);
+    document.getElementById("pfdSearch").addEventListener("input", renderPFD);
+    document.getElementById("pfdClearBtn").addEventListener("click", () => {
+      selectedStationFilter = "ALL";
+      document.getElementById("pfdDirFilter").value = "ALL";
+      document.getElementById("pfdSearch").value = "";
+      renderPFD();
+    });
+
+    document.getElementById("npiStatusFilter").addEventListener("change", renderNPI);
+    document.getElementById("npiSearch").addEventListener("input", renderNPI);
+
+    function renderAll() {
+      renderSMT();
+      renderDIP();
+      renderPFD();
+      renderNPI();
+    }
+
+    populateDropdowns();
+    renderAll();
+  </script>
+</body>
+</html>
