@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMT Line Qualification Load (S1–S20)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --healthy: #16a34a;
+      --low: #ea580c;
+      --zero: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 4px 0;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 260px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-healthy { background: #dcfce7; color: #166534; }
+    .badge-low { background: #ffedd5; color: #9a3412; }
+    .badge-zero { background: #f1f5f9; color: #475569; }
+    .chart-wrapper {
+      position: relative;
+      height: 360px;
+      width: 100%;
+    }
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover { background: #e2e8f0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tr.selected-row {
+      background: #eff6ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>SMT Line Qualification Load (S1–S20)</h1>
+        <p class="subtitle">Qualified PCBA Count per SMT Line &bull; Click any bar to filter line details</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Qualified Boards</div>
+        <div class="kpi-value" id="kpiTotal">425</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Peak Line Load</div>
+        <div class="kpi-value" id="kpiPeak">S6 (49)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Lines (&gt; 0)</div>
+        <div class="kpi-value" id="kpiActive">17 / 20</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Lines &ge; Target Benchmark</div>
+        <div class="kpi-value" id="kpiAboveTarget">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="slider-group">
+          <label for="benchmarkSlider"><strong>Target Capacity Benchmark:</strong></label>
+          <input type="range" id="benchmarkSlider" min="0" max="55" value="25" />
+          <span class="badge badge-healthy" id="benchmarkValue">25 Boards</span>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--healthy);"></i> &ge; Target</span>
+          <span><i class="dot" style="background: var(--low);"></i> Below Target</span>
+          <span><i class="dot" style="background: var(--zero);"></i> Unassigned (0)</span>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="smtChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="detail-header">
+        <strong id="tableTitle">All SMT Lines (S1–S20)</strong>
+        <button id="resetBtn" style="display: none;">Show All Lines</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>SMT Line</th>
+            <th>Qualified PCBA Count</th>
+            <th>Variance vs Target</th>
+            <th>Utilization Status</th>
+          </tr>
+        </thead>
+        <tbody id="lineTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const lineData = [
+      { label: "S1", value: 35 },
+      { label: "S2", value: 34 },
+      { label: "S3", value: 29 },
+      { label: "S4", value: 33 },
+      { label: "S5", value: 40 },
+      { label: "S6", value: 49 },
+      { label: "S7", value: 22 },
+      { label: "S8", value: 29 },
+      { label: "S9", value: 29 },
+      { label: "S10", value: 15 },
+      { label: "S11", value: 33 },
+      { label: "S12", value: 28 },
+      { label: "S13", value: 16 },
+      { label: "S14", value: 14 },
+      { label: "S15", value: 13 },
+      { label: "S16", value: 14 },
+      { label: "S17", value: 8 },
+      { label: "S18", value: 0 },
+      { label: "S19", value: 0 },
+      { label: "S20", value: 0 }
+    ];
+
+    let targetBenchmark = 25;
+    let selectedLine = null;
+
+    const slider = document.getElementById("benchmarkSlider");
+    const benchmarkValueEl = document.getElementById("benchmarkValue");
+    const kpiTotalEl = document.getElementById("kpiTotal");
+    const kpiPeakEl = document.getElementById("kpiPeak");
+    const kpiActiveEl = document.getElementById("kpiActive");
+    const kpiAboveTargetEl = document.getElementById("kpiAboveTarget");
+    const tableBody = document.getElementById("lineTableBody");
+    const tableTitle = document.getElementById("tableTitle");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function getBarColors(target) {
+      return lineData.map(d => {
+        if (d.value === 0) return "#94a3b8";
+        return d.value >= target ? "#16a34a" : "#ea580c";
+      });
+    }
+
+    const ctx = document.getElementById("smtChart").getContext("2d");
+    const smtChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: lineData.map(d => d.label),
+        datasets: [
+          {
+            label: "Qualified Boards",
+            data: lineData.map(d => d.value),
+            backgroundColor: getBarColors(targetBenchmark),
+            borderRadius: 6
+          },
+          {
+            label: "Target Benchmark",
+            data: lineData.map(() => targetBenchmark),
+            type: "line",
+            borderColor: "#2563eb",
+            borderWidth: 2,
+            borderDash: [6, 6],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (_, elements) => {
+          if (elements.length > 0) {
+            const idx = elements[0].index;
+            const clicked = lineData[idx].label;
+            selectedLine = selectedLine === clicked ? null : clicked;
+            renderAll();
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} Boards`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: 55,
+            title: { display: true, text: "Qualified PCBA Count (Boards)" }
+          },
+          x: {
+            title: { display: true, text: "SMT Line" }
+          }
+        }
+      }
+    });
+
+    function renderAll() {
+      benchmarkValueEl.textContent = `${targetBenchmark} Boards`;
+
+      const total = lineData.reduce((sum, d) => sum + d.value, 0);
+      const peak = lineData.reduce((max, d) => d.value > max.value ? d : max, lineData[0]);
+      const activeCount = lineData.filter(d => d.value > 0).length;
+      const aboveCount = lineData.filter(d => d.value >= targetBenchmark && d.value > 0).length;
+
+      kpiTotalEl.textContent = total.toLocaleString();
+      kpiPeakEl.textContent = `${peak.label} (${peak.value})`;
+      kpiActiveEl.textContent = `${activeCount} / ${lineData.length}`;
+      kpiAboveTargetEl.textContent = `${aboveCount} Lines`;
+
+      smtChart.data.datasets[0].backgroundColor = getBarColors(targetBenchmark);
+      smtChart.data.datasets[1].data = lineData.map(() => targetBenchmark);
+      smtChart.update();
+
+      const rows = selectedLine
+        ? lineData.filter(d => d.label === selectedLine)
+        : lineData;
+
+      tableTitle.textContent = selectedLine
+        ? `Filtered View: Line ${selectedLine}`
+        : "All SMT Lines (S1–S20)";
+      resetBtn.style.display = selectedLine ? "inline-block" : "none";
+
+      tableBody.innerHTML = rows.map(d => {
+        const diff = d.value - targetBenchmark;
+        const diffText = diff >= 0 ? `+${diff}` : `${diff}`;
+        let badge = `<span class="badge badge-healthy">On / Above Target</span>`;
+        if (d.value === 0) {
+          badge = `<span class="badge badge-zero">Idle / Unassigned</span>`;
+        } else if (d.value < targetBenchmark) {
+          badge = `<span class="badge badge-low">Below Target</span>`;
+        }
+        return `
+          <tr class="${selectedLine === d.label ? "selected-row" : ""}">
+            <td><strong>${d.label}</strong></td>
+            <td>${d.value} Boards</td>
+            <td>${diffText} Boards</td>
+            <td>${badge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    slider.addEventListener("input", e => {
+      targetBenchmark = Number(e.target.value);
+      renderAll();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      selectedLine = null;
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
