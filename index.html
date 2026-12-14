@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCBA Production Operations Hub — Multi-Page Masterlist</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --nav-bg: #0f172a;
+      --nav-text: #cbd5e1;
+      --nav-active: #2563eb;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --yes-bg: #dcfce7;
+      --yes-fg: #166534;
+      --yes-bd: #86efac;
+      --no-bg: #f1f5f9;
+      --no-fg: #94a3b8;
+      --no-bd: #e2e8f0;
+      --primary: #2563eb;
+      --smt-bg: #eff6ff;
+      --smt-fg: #1e40af;
+      --dip-bg: #fef3c7;
+      --dip-fg: #92400e;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Top Navigation Bar */
+    .topnav {
+      background: var(--nav-bg);
+      color: #fff;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+    }
+    .brand span.tag {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--nav-text);
+      border: none;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-btn.active {
+      color: #fff;
+      border-bottom-color: #3b82f6;
+      background: rgba(59,130,246,0.12);
+    }
+
+    .wrap { max-width: 1650px; margin: 0 auto; padding: 20px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      margin-bottom: 16px;
+    }
+
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .header-bar h1 { margin: 0; font-size: 1.25rem; }
+    .header-bar p { margin: 4px 0 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .filter-left { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; flex: 1; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 170px; }
+    .field.grow { flex: 1; min-width: 220px; }
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .field select, .field input {
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .file-label {
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    button:hover, .file-label:hover { background: #f8fafc; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-del {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    input[type="file"] { display: none; }
+
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .table-header h2 { margin: 0; font-size: 1.05rem; }
+    .badge {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+    th {
+      text-align: left;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #334155;
+      padding: 10px 9px;
+      border-bottom: 2px solid var(--border);
+      background: #f8fafc;
+      white-space: nowrap;
+    }
+    th.smt-col { background: #eff6ff; color: #1e3a8a; }
+    th.dip-col { background: #fffbeb; color: #78350f; }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.86rem;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .cell-edit {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 4px 6px;
+      border-radius: 5px;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+    .cell-edit:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .line-select {
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .line-select.smt { background: var(--smt-bg); color: var(--smt-fg); border-color: #bfdbfe; }
+    .line-select.dip { background: var(--dip-bg); color: var(--dip-fg); border-color: #fde68a; }
+
+    .yn-select {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      min-width: 66px;
+    }
+    .yn-select.yes {
+      background: var(--yes-bg);
+      color: var(--yes-fg);
+      border: 1px solid var(--yes-bd);
+    }
+    .yn-select.no {
+      background: var(--no-bg);
+      color: var(--no-fg);
+      border: 1px solid var(--no-bd);
+      font-weight: 500;
+    }
+
+    .flow-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      margin-right: 3px;
+    }
+    .flow-pill.dip {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .arrow { color: #94a3b8; font-weight: 700; margin-right: 3px; }
+
+    /* Summary Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-box .k-label { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-box .k-val { font-size: 1.6rem; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .kpi-box .k-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .bar-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      width: 140px;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .bar-fill { height: 100%; background: #2563eb; border-radius: 999px; }
+    .bar-fill.dip { background: #d97706; }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .status-ok { background: #dcfce7; color: #166534; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+    .status-na { background: #f1f5f9; color: #64748b; }
+  </style>
+</head>
+<body>
+  <!-- Multi-Page Navigation Bar -->
+  <nav class="topnav">
+    <div class="brand">
+      <span>PCBA MASTERLIST HUB</span>
+      <span class="tag">SMT S1–S20 • DIP D1–D20</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-btn active" onclick="showPage('routing', this)">1. Station Routing (Yes/No)</button>
+      <button class="nav-btn" onclick="showPage('lines', this)">2. SMT &amp; DIP Line Qualification</button>
+      <button class="nav-btn" onclick="showPage('tooling', this)">3. Reflow &amp; Router Tooling</button>
+      <button class="nav-btn" onclick="showPage('summary', this)">4. Station &amp; Line Load Summary</button>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <!-- PAGE 1: STATION ROUTING (YES / NO) -->
+    <section id="page-routing" class="page active">
+      <div class="card">
+        <div class="header-bar">
+          <div>
+            <h1>PCBA Model Station Routing Masterlist</h1>
+            <p>Select <strong>Yes</strong> if the model passes through the station, or <strong>No</strong> if bypassed. Updates routing flow across all pages.</p>
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" onclick="addRow()">+ Add New Model</button>
+            <label class="file-label">
+              Import CSV
+              <input type="file" id="csvFile" accept=".csv" onchange="importCSV(event)" />
+            </label>
+            <button onclick="exportCSV()">Export CSV</button>
+            <button onclick="resetSeed()">Reset Sample</button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-left">
+            <div class="field">
+              <label for="stationFilter">Station Required (= Yes)</label>
+              <select id="stationFilter" onchange="renderAll()">
+                <option value="ALL">All Stations</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="customerFilter">Customer</label>
+              <select id="customerFilter" onchange="renderAll()">
+                <option value="ALL">All Customers</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label for="searchBox">Search Customer / Model / PCB P/N</label>
+              <input id="searchBox" type="text" placeholder="Search model, PCB P/N, customer..." oninput="renderAll()" />
+            </div>
+          </div>
+          <div>
+            <button onclick="clearFilters()">Clear Filters</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-header">
+          <h2>Station Routing Matrix (Yes / No)</h2>
+          <span class="badge" id="routingCountBadge">0 Rows</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr id="routingThead"></tr>
+            </thead>
+            <tbody id="routingTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: SMT & DIP LINE QUALIFICATION -->
+    <section id="page-lines" class="page">
+      <div class="card">
+        <div class="header-bar">
+          <div>
+            <h1>SMT (S1–S20) &amp; DIP (D1–D20) Line Qualification</h1>
+            <p>Assign qualified SMT and DIP lines and track qualification status per model/PCB P/N.</p>
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" onclick="addRow()">+ Add New Model</button>
+            <button onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <div class="filter-left">
+            <div class="field">
+              <label for="smtLineFilter">SMT Line Filter</label>
+              <select id="smtLineFilter" onchange="renderAll()">
+                <option value="ALL">All SMT Lines</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dipLineFilter">DIP Line Filter</label>
+              <select id="dipLineFilter" onchange="renderAll()">
+                <option value="ALL">All DIP Lines</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-header">
+          <h2>Line Assignment &amp; Qualification Table</h2>
+          <span class="badge" id="linesCountBadge">0 Rows</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Model</th>
+                <th>PCB P/N</th>
+                <th>Side</th>
+                <th class="smt-col">SMT Line (S1–S20)</th>
+                <th class="smt-col">SMT Qual Status</th>
+                <th class="dip-col">DIP Line (D1–D20)</th>
+                <th class="dip-col">DIP Qual Status</th>
+                <th>Active Stations</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="linesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: REFLOW & ROUTER TOOLING -->
+    <section id="page-tooling" class="page">
+      <div class="card">
+        <div class="header-bar">
+          <div>
+            <h1>Reflow Width / Blower &amp; Router Bit Life Parameters</h1>
+            <p>Track reflow width, blower setting, and router bit life/usage per model.</p>
+          </div>
+          <div class="btn-group">
+            <button onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-header">
+          <h2>Process Parameters &amp; Router Bit Life</h2>
+          <span class="badge" id="toolingCountBadge">0 Rows</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Model</th>
+                <th>PCB P/N</th>
+                <th>Reflow Required</th>
+                <th>Reflow Width (mm)</th>
+                <th>Blower / Zone Note</th>
+                <th>Router Required</th>
+                <th>Router Bit Life / Limit</th>
+                <th>PCBA Notice / Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="toolingTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: STATION & LINE LOAD SUMMARY -->
+    <section id="page-summary" class="page">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card">
+        <div class="table-header">
+          <h2>Station Utilization Summary (Models Marked "Yes")</h2>
+          <span class="badge" id="summaryBadge">Stations</span>
+        </div>
+        <div class="table-scroll">
+          <table style="min-width: 750px;">
+            <thead>
+              <tr>
+                <th>Station Name</th>
+                <th>Type</th>
+                <th>Required ("Yes")</th>
+                <th>Bypassed ("No")</th>
+                <th>Usage Share</th>
+                <th>Visual Load</th>
+              </tr>
+            </thead>
+            <tbody id="stationSummaryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SMT_LINES = ["N/A", ...Array.from({ length: 20 }, (_, i) => `S${i + 1}`)];
+    const DIP_LINES = ["N/A", ...Array.from({ length: 20 }, (_, i) => `D${i + 1}`)];
+    const QUAL_STATUS = ["Qualified", "Pending NPI", "Conditional", "N/A"];
+
+    const SMT_STATIONS = [
+      "SMT: Loader",
+      "SMT: Printer",
+      "SMT: SPI/Pre/Post AOI",
+      "SMT: Mounter",
+      "SMT: Side Insert",
+      "SMT: Reflow"
+    ];
+
+    const DIP_STATIONS = [
+      "DIP: Insertion",
+      "DIP: Wave Solder",
+      "DIP: Selective Solder",
+      "DIP: Router / Depanel",
+      "Test: ICT / FCT"
+    ];
+
+    const ALL_STATIONS = [...SMT_STATIONS, ...DIP_STATIONS];
+
+    const SEED_ROWS = [
+      {
+        id: 1, customer: "Amber", model: "Hornet", pn: "19W79-1", side: "Top/Bottom",
+        smtLine: "S1", smtQual: "Qualified", dipLine: "D1", dipQual: "Qualified",
+        reflowWidth: "320", blower: "Std 60% / N2 On", routerBit: "12,500 / 20,000 panels", remarks: "Active masterlist",
+        st: {
+          "SMT: Loader": "Yes", "SMT: Printer": "Yes", "SMT: SPI/Pre/Post AOI": "Yes",
+          "SMT: Mounter": "Yes", "SMT: Side Insert": "Yes", "SMT: Reflow": "Yes",
+          "DIP: Insertion": "Yes", "DIP: Wave Solder": "Yes", "DIP: Selective Solder": "No",
+          "DIP: Router / Depanel": "Yes", "Test: ICT / FCT": "Yes"
+        }
+      },
+      {
+        id: 2, customer: "Amber", model: "Hornet", pn: "19W80-1", side: "Top",
+        smtLine: "S2", smtQual: "Qualified", dipLine: "N/A", dipQual: "N/A",
+        reflowWidth: "310", blower: "Std 55%", routerBit: "8,200 / 20,000 panels", remarks: "SMT only",
+        st: {
+          "SMT: Loader": "Yes", "SMT: Printer": "Yes", "SMT: SPI/Pre/Post AOI": "Yes",
+          "SMT: Mounter": "Yes", "SMT: Side Insert": "No", "SMT: Reflow": "Yes",
+          "DIP: Insertion": "No", "DIP: Wave Solder": "No", "DIP: Selective Solder": "No",
+          "DIP: Router / Depanel": "Yes", "Test: ICT / FCT": "Yes"
+        }
+      },
+      {
+        id: 3, customer: "Amber", model: "Teton2", pn: "23X55-1", side: "Top/Bottom",
+        smtLine: "S5", smtQual: "Qualified", dipLine: "D3", dipQual: "Pending NPI",
+        reflowWidth: "340", blower: "High 70%", routerBit: "4,100 / 15,000 panels", remarks: "Selective solder active",
+        st: {
+          "SMT: Loader": "Yes", "SMT: Printer": "Yes", "SMT: SPI/Pre/Post AOI": "Yes",
+          "SMT: Mounter": "Yes", "SMT: Side Insert": "Yes", "SMT: Reflow": "Yes",
+          "DIP: Insertion": "Yes", "DIP: Wave Solder": "No", "DIP: Selective Solder": "Yes",
+          "DIP: Router / Depanel": "Yes", "Test: ICT / FCT": "Yes"
+        }
+      },
+      {
+        id: 4, customer: "Amber", model: "Teton2", pn: "23X12-1", side: "Top/Bottom",
+        smtLine: "S6", smtQual: "Qualified", dipLine: "N/A", dipQual: "N/A",
+        reflowWidth: "300", blower: "Std 60%", routerBit: "N/A", remarks: "Skip router",
+        st: {
+          "SMT: Loader": "Yes", "SMT: Printer": "Yes", "SMT: SPI/Pre/Post AOI": "Yes",
+          "SMT: Mounter": "Yes", "SMT: Side Insert": "No", "SMT: Reflow": "Yes",
+          "DIP: Insertion": "No", "DIP: Wave Solder": "No", "DIP: Selective Solder": "No",
+          "DIP: Router / Depanel": "No", "Test: ICT / FCT": "Yes"
+        }
+      }
+    ];
+
+    let rows = JSON.parse(localStorage.getItem("pcba_multipage_v1")) || JSON.parse(JSON.stringify(SEED_ROWS));
+
+    function save() {
+      localStorage.setItem("pcba_multipage_v1", JSON.stringify(rows));
+    }
+
+    function showPage(pageKey, btnEl) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(`page-${pageKey}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderAll();
+    }
+
+    function init() {
+      document.getElementById("routingThead").innerHTML = `
+        <th>Customer</th>
+        <th>Model</th>
+        <th>PCB P/N</th>
+        <th>Side</th>
+        <th>SMT Line</th>
+        <th>DIP Line</th>
+        ${ALL_STATIONS.map(s => `<th class="${DIP_STATIONS.includes(s) ? 'dip-col' : 'smt-col'}">${s}</th>`).join("")}
+        <th>Active Process Flow</th>
+        <th>Action</th>
+      `;
+
+      const stSel = document.getElementById("stationFilter");
+      ALL_STATIONS.forEach(s => {
+        const o = document.createElement("option");
+        o.value = s;
+        o.textContent = `${s} = Yes`;
+        stSel.appendChild(o);
+      });
+
+      const smtSel = document.getElementById("smtLineFilter");
+      SMT_LINES.forEach(l => {
+        const o = document.createElement("option");
+        o.value = l;
+        o.textContent = l === "N/A" ? "No SMT Line (N/A)" : `SMT Line ${l}`;
+        smtSel.appendChild(o);
+      });
+
+      const dipSel = document.getElementById("dipLineFilter");
+      DIP_LINES.forEach(l => {
+        const o = document.createElement("option");
+        o.value = l;
+        o.textContent = l === "N/A" ? "No DIP Line (N/A)" : `DIP Line ${l}`;
+        dipSel.appendChild(o);
+      });
+
+      renderAll();
+    }
+
+    function refreshCustomers() {
+      const custSel = document.getElementById("customerFilter");
+      const cur = custSel.value;
+      const list = [...new Set(rows.map(r => r.customer).filter(Boolean))].sort();
+      custSel.innerHTML = `<option value="ALL">All Customers</option>` + list.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (list.includes(cur)) custSel.value = cur;
+    }
+
+    function onField(id, key, val) {
+      const r = rows.find(x => x.id === id);
+      if (!r) return;
+      r[key] = val;
+      save();
+      renderAll();
+    }
+
+    function onStation(id, station, val) {
+      const r = rows.find(x => x.id === id);
+      if (!r) return;
+      r.st[station] = val === "Yes" ? "Yes" : "No";
+      save();
+      renderAll();
+    }
+
+    function addRow() {
+      const stObj = {};
+      ALL_STATIONS.forEach(s => stObj[s] = "No");
+      rows.unshift({
+        id: Date.now(),
+        customer: "",
+        model: "",
+        pn: "",
+        side: "Top",
+        smtLine: "S1",
+        smtQual: "Pending NPI",
+        dipLine: "N/A",
+        dipQual: "N/A",
+        reflowWidth: "",
+        blower: "",
+        routerBit: "",
+        remarks: "",
+        st: stObj
+      });
+      save();
+      renderAll();
+    }
+
+    function deleteRow(id) {
+      rows = rows.filter(x => x.id !== id);
+      save();
+      renderAll();
+    }
+
+    function clearFilters() {
+      document.getElementById("stationFilter").value = "ALL";
+      document.getElementById("customerFilter").value = "ALL";
+      document.getElementById("smtLineFilter").value = "ALL";
+      document.getElementById("dipLineFilter").value = "ALL";
+      document.getElementById("searchBox").value = "";
+      renderAll();
+    }
+
+    function getFilteredRows() {
+      const stF = document.getElementById("stationFilter").value;
+      const cuF = document.getElementById("customerFilter").value;
+      const smtF = document.getElementById("smtLineFilter").value;
+      const dipF = document.getElementById("dipLineFilter").value;
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      return rows.filter(r => {
+        const mSt = stF === "ALL" || r.st[stF] === "Yes";
+        const mCu = cuF === "ALL" || r.customer === cuF;
+        const mSmt = smtF === "ALL" || (r.smtLine || "N/A") === smtF;
+        const mDip = dipF === "ALL" || (r.dipLine || "N/A") === dipF;
+        const mQ = !q ||
+          (r.customer || "").toLowerCase().includes(q) ||
+          (r.model || "").toLowerCase().includes(q) ||
+          (r.pn || "").toLowerCase().includes(q);
+        return mSt && mCu && mSmt && mDip && mQ;
+      });
+    }
+
+    function renderAll() {
+      refreshCustomers();
+      const filtered = getFilteredRows();
+
+      // Page 1: Routing
+      document.getElementById("routingCountBadge").textContent = `${filtered.length} / ${rows.length} Rows`;
+      document.getElementById("routingTbody").innerHTML = filtered.map(r => {
+        const active = ALL_STATIONS.filter(s => r.st[s] === "Yes");
+        const flowHtml = active.length
+          ? active.map((s, idx) => `<span class="flow-pill ${DIP_STATIONS.includes(s) ? 'dip' : ''}">${s}</span>${idx < active.length - 1 ? '<span class="arrow">→</span>' : ''}`).join("")
+          : '<span style="color:#94a3b8;">None</span>';
+
+        return `
+          <tr>
+            <td><input class="cell-edit" style="width:82px;" value="${r.customer || ''}" onchange="onField(${r.id}, 'customer', this.value)" /></td>
+            <td><input class="cell-edit" style="width:82px;font-weight:700;" value="${r.model || ''}" onchange="onField(${r.id}, 'model', this.value)" /></td>
+            <td><input class="cell-edit" style="width:92px;font-weight:700;" value="${r.pn || ''}" onchange="onField(${r.id}, 'pn', this.value)" /></td>
+            <td><input class="cell-edit" style="width:85px;" value="${r.side || ''}" onchange="onField(${r.id}, 'side', this.value)" /></td>
+            <td><span class="line-select smt">${r.smtLine || 'N/A'}</span></td>
+            <td><span class="line-select dip">${r.dipLine || 'N/A'}</span></td>
+            ${ALL_STATIONS.map(s => {
+              const v = r.st[s] === "Yes" ? "Yes" : "No";
+              return `<td><select class="yn-select ${v === "Yes" ? "yes" : "no"}" onchange="onStation(${r.id}, '${s}', this.value)"><option value="Yes" ${v === "Yes" ? "selected" : ""}>Yes</option><option value="No" ${v === "No" ? "selected" : ""}>No</option></select></td>`;
+            }).join("")}
+            <td>${flowHtml}</td>
+            <td><button class="btn-del" onclick="deleteRow(${r.id})">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      // Page 2: Lines
+      document.getElementById("linesCountBadge").textContent = `${filtered.length} Rows`;
+      document.getElementById("linesTbody").innerHTML = filtered.map(r => {
+        const activeCount = ALL_STATIONS.filter(s => r.st[s] === "Yes").length;
+        return `
+          <tr>
+            <td>${r.customer || '-'}</td>
+            <td><strong>${r.model || '-'}</strong></td>
+            <td><strong>${r.pn || '-'}</strong></td>
+            <td>${r.side || '-'}</td>
+            <td>
+              <select class="line-select smt" onchange="onField(${r.id}, 'smtLine', this.value)">
+                ${SMT_LINES.map(l => `<option value="${l}" ${(r.smtLine || 'N/A') === l ? 'selected' : ''}>${l}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <select class="yn-select no" style="min-width:110px;color:#0f172a;background:#f8fafc;" onchange="onField(${r.id}, 'smtQual', this.value)">
+                ${QUAL_STATUS.map(q => `<option value="${q}" ${(r.smtQual || 'Qualified') === q ? 'selected' : ''}>${q}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <select class="line-select dip" onchange="onField(${r.id}, 'dipLine', this.value)">
+                ${DIP_LINES.map(l => `<option value="${l}" ${(r.dipLine || 'N/A') === l ? 'selected' : ''}>${l}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <select class="yn-select no" style="min-width:110px;color:#0f172a;background:#f8fafc;" onchange="onField(${r.id}, 'dipQual', this.value)">
+                ${QUAL_STATUS.map(q => `<option value="${q}" ${(r.dipQual || 'N/A') === q ? 'selected' : ''}>${q}</option>`).join("")}
+              </select>
+            </td>
+            <td><span class="badge">${activeCount} / ${ALL_STATIONS.length} Stations</span></td>
+            <td><button class="btn-del" onclick="deleteRow(${r.id})">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      // Page 3: Tooling
+      document.getElementById("toolingCountBadge").textContent = `${filtered.length} Rows`;
+      document.getElementById("toolingTbody").innerHTML = filtered.map(r => {
+        const refReq = r.st["SMT: Reflow"] === "Yes";
+        const rtrReq = r.st["DIP: Router / Depanel"] === "Yes";
+        return `
+          <tr>
+            <td>${r.customer || '-'}</td>
+            <td><strong>${r.model || '-'}</strong></td>
+            <td><strong>${r.pn || '-'}</strong></td>
+            <td><span class="yn-select ${refReq ? 'yes' : 'no'}" style="display:inline-block;">${refReq ? 'Yes' : 'No'}</span></td>
+            <td><input class="cell-edit" style="width:95px;" value="${r.reflowWidth || ''}" onchange="onField(${r.id}, 'reflowWidth', this.value)" /></td>
+            <td><input class="cell-edit" style="width:140px;" value="${r.blower || ''}" onchange="onField(${r.id}, 'blower', this.value)" /></td>
+            <td><span class="yn-select ${rtrReq ? 'yes' : 'no'}" style="display:inline-block;">${rtrReq ? 'Yes' : 'No'}</span></td>
+            <td><input class="cell-edit" style="width:165px;" value="${r.routerBit || ''}" onchange="onField(${r.id}, 'routerBit', this.value)" /></td>
+            <td><input class="cell-edit" style="width:180px;" value="${r.remarks || ''}" onchange="onField(${r.id}, 'remarks', this.value)" /></td>
+          </tr>
+        `;
+      }).join("");
+
+      // Page 4: Summary
+      const smtActiveModels = rows.filter(r => (r.smtLine || "N/A") !== "N/A").length;
+      const dipActiveModels = rows.filter(r => (r.dipLine || "N/A") !== "N/A").length;
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-box"><div class="k-label">Total Models / PCBs</div><div class="k-val">${rows.length}</div><div class="k-sub">Masterlist entries</div></div>
+        <div class="kpi-box"><div class="k-label">SMT Line Assigned</div><div class="k-val">${smtActiveModels}</div><div class="k-sub">Across S1–S20</div></div>
+        <div class="kpi-box"><div class="k-label">DIP Line Assigned</div><div class="k-val">${dipActiveModels}</div><div class="k-sub">Across D1–D20</div></div>
+      `;
+
+      const total = Math.max(rows.length, 1);
+      document.getElementById("stationSummaryTbody").innerHTML = ALL_STATIONS.map(s => {
+        const yesCnt = rows.filter(r => r.st[s] === "Yes").length;
+        const noCnt = rows.length - yesCnt;
+        const pct = Math.round((yesCnt / total) * 100);
+        const isDip = DIP_STATIONS.includes(s);
+        return `
+          <tr>
+            <td><strong>${s}</strong></td>
+            <td><span class="badge">${isDip ? 'DIP / Test' : 'SMT'}</span></td>
+            <td><strong style="color:#166534;">${yesCnt}</strong></td>
+            <td style="color:#64748b;">${noCnt}</td>
+            <td>${pct}%</td>
+            <td>
+              <div class="bar-track"><div class="bar-fill ${isDip ? 'dip' : ''}" style="width:${pct}%;"></div></div>
+              <span>${yesCnt}/${rows.length}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportCSV() {
+      const headers = ["Customer", "Model", "PCB P/N", "Side", "SMT Line", "SMT Qual", "DIP Line", "DIP Qual", ...ALL_STATIONS, "Reflow Width", "Blower", "Router Bit Life", "Remarks"];
+      const lines = [headers.join(",")];
+      rows.forEach(r => {
+        lines.push([
+          `"${r.customer || ''}"`, `"${r.model || ''}"`, `"${r.pn || ''}"`, `"${r.side || ''}"`,
+          `"${r.smtLine || 'N/A'}"`, `"${r.smtQual || ''}"`, `"${r.dipLine || 'N/A'}"`, `"${r.dipQual || ''}"`,
+          ...ALL_STATIONS.map(s => r.st[s] === "Yes" ? "Yes" : "No"),
+          `"${r.reflowWidth || ''}"`, `"${r.blower || ''}"`, `"${r.routerBit || ''}"`, `"${r.remarks || ''}"`
+        ].join(","));
+      });
+      const blob = new Blob([lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "PCBA_MultiPage_Masterlist.csv";
+      a.click();
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/?
+/).filter(l => l.trim());
+        if (lines.length < 2) return;
+        const headers = lines[0].split(",").map(h => h.replace(/^"|"$/g, "").trim());
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+          if (!cols[1] && !cols[2]) continue;
+          const stObj = {};
+          ALL_STATIONS.forEach(st => {
+            const idx = headers.findIndex(h => h.toLowerCase() === st.toLowerCase());
+            const v = idx !== -1 ? cols[idx] : "No";
+            stObj[st] = (v && v.toLowerCase() === "yes") ? "Yes" : "No";
+          });
+          imported.push({
+            id: Date.now() + i,
+            customer: cols[0] || "",
+            model: cols[1] || "",
+            pn: cols[2] || "",
+            side: cols[3] || "",
+            smtLine: cols[4] || "S1",
+            smtQual: cols[5] || "Qualified",
+            dipLine: cols[6] || "N/A",
+            dipQual: cols[7] || "N/A",
+            st: stObj,
+            reflowWidth: cols[8 + ALL_STATIONS.length] || "",
+            blower: cols[9 + ALL_STATIONS.length] || "",
+            routerBit: cols[10 + ALL_STATIONS.length] || "",
+            remarks: cols[11 + ALL_STATIONS.length] || ""
+          });
+        }
+        if (imported.length) {
+          rows = imported;
+          save();
+          renderAll();
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetSeed() {
+      rows = JSON.parse(JSON.stringify(SEED_ROWS));
+      save();
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
