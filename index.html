@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCBA Model Station Routing Masterlist</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --header-bg: #1e293b;
+      --header-text: #ffffff;
+      --border: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --yes-bg: #dcfce7;
+      --yes-text: #166534;
+      --yes-border: #86efac;
+      --no-bg: #f1f5f9;
+      --no-text: #94a3b8;
+      --no-border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 1450px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      padding: 18px 24px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.35rem;
+      color: var(--text-main);
+    }
+
+    .title-group p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button, .file-btn {
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .file-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Filter & Stats Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filters input, .filters select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: var(--surface);
+    }
+
+    .stats-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Table Wrapper */
+    .table-card {
+      background: var(--surface);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1150px;
+    }
+
+    th {
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 12px 10px;
+      border: 1px solid #334155;
+      white-space: nowrap;
+    }
+
+    th.left {
+      text-align: left;
+    }
+
+    td {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    td.left {
+      text-align: left;
+    }
+
+    tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tr:hover {
+      background: #eff6ff;
+    }
+
+    /* Editable Text Cells */
+    .cell-input {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 4px 6px;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      border-radius: 4px;
+    }
+
+    .cell-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    /* Strict Yes/No Select */
+    .yn-select {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: center;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 64px;
+    }
+
+    .yn-select.is-yes {
+      background-color: var(--yes-bg);
+      color: var(--yes-text);
+      border-color: var(--yes-border);
+    }
+
+    .yn-select.is-no {
+      background-color: var(--no-bg);
+      color: var(--no-text);
+      border-color: var(--no-border);
+      font-weight: 500;
+    }
+
+    /* Flow Badge & Tags */
+    .count-badge {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+    }
+
+    .flow-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .flow-tag {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      color: #94a3b8;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    /* Modal for Add Model */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      padding: 24px;
+      border-radius: 10px;
+      width: 95%;
+      max-width: 520px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 {
+      margin: 0 0 16px 0;
+      font-size: 1.15rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-group input, .form-group select {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+
+    .station-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .station-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>PCBA Model Station Routing Masterlist</h1>
+        <p>Select <strong>Yes</strong> if the model passes through the station, or <strong>No</strong> if bypassed. Auto-updates routing flow.</p>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="openModal()">+ Add New Model</button>
+        <label class="file-btn" title="Import CSV exported from your Excel sheet">
+          Import Excel CSV
+          <input type="file" id="csvInput" accept=".csv" onchange="importCSV(event)" />
+        </label>
+        <button onclick="exportCSV()">Export CSV</button>
+        <button onclick="resetDemoData()" title="Restore default sample models">Reset Sample</button>
+      </div>
+    </div>
+
+    <!-- Filter & Summary Controls -->
+    <div class="controls-bar">
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="Search Model or Customer..." oninput="renderTable()" />
+        <select id="stationFilter" onchange="renderTable()">
+          <option value="ALL">Filter by Active Station (All)</option>
+        </select>
+        <select id="customerFilter" onchange="renderTable()">
+          <option value="ALL">All Customers</option>
+        </select>
+      </div>
+      <div class="stats-pills" id="statsPills"></div>
+    </div>
+
+    <!-- Main Table -->
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr id="tableHeaderRow"></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Model Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h2>Add Model Station Routing</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Model / PCBA No. *</label>
+          <input type="text" id="newModel" placeholder="e.g. PCBA-6015-A" />
+        </div>
+        <div class="form-group">
+          <label>Customer</label>
+          <input type="text" id="newCustomer" placeholder="e.g. Customer A" />
+        </div>
+        <div class="form-group full">
+          <label>Line Group / Note</label>
+          <input type="text" id="newLineGroup" placeholder="e.g. SMT + DIP (Line S1 / D2)" />
+        </div>
+      </div>
+      <div style="font-size:0.82rem; font-weight:600; color:#475569; margin-bottom:6px;">
+        Station Routing (Yes = Required, No = Bypassed):
+      </div>
+      <div class="station-grid" id="modalStationInputs"></div>
+      <div class="modal-footer">
+        <button onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveNewModel()">Save Model</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATIONS = [
+      "Solder Paste (SPI)",
+      "Pick & Place (SMT)",
+      "Reflow Oven",
+      "AOI (Post-Reflow)",
+      "Wave Solder (DIP)",
+      "Selective Solder",
+      "Router / Depanel",
+      "ICT / FCT Test"
+    ];
+
+    const DEFAULT_MODELS = [
+      { id: 1, model: "PCBA-1001-A", customer: "Customer A", lineGroup: "SMT + DIP", stations: { "Solder Paste (SPI)": "Yes", "Pick & Place (SMT)": "Yes", "Reflow Oven": "Yes", "AOI (Post-Reflow)": "Yes", "Wave Solder (DIP)": "Yes", "Selective Solder": "No", "Router / Depanel": "Yes", "ICT / FCT Test": "Yes" } },
+      { id: 2, model: "PCBA-1002-B", customer: "Customer A", lineGroup: "SMT Only", stations: { "Solder Paste (SPI)": "Yes", "Pick & Place (SMT)": "Yes", "Reflow Oven": "Yes", "AOI (Post-Reflow)": "Yes", "Wave Solder (DIP)": "No", "Selective Solder": "No", "Router / Depanel": "Yes", "ICT / FCT Test": "Yes" } },
+      { id: 3, model: "PCBA-2005-X", customer: "Customer B", lineGroup: "DIP / Selective", stations: { "Solder Paste (SPI)": "No", "Pick & Place (SMT)": "No", "Reflow Oven": "No", "AOI (Post-Reflow)": "No", "Wave Solder (DIP)": "No", "Selective Solder": "Yes", "Router / Depanel": "Yes", "ICT / FCT Test": "Yes" } },
+      { id: 4, model: "PCBA-3010-M", customer: "Customer C", lineGroup: "SMT + Selective", stations: { "Solder Paste (SPI)": "Yes", "Pick & Place (SMT)": "Yes", "Reflow Oven": "Yes", "AOI (Post-Reflow)": "Yes", "Wave Solder (DIP)": "No", "Selective Solder": "Yes", "Router / Depanel": "No", "ICT / FCT Test": "Yes" } },
+      { id: 5, model: "PCBA-4012-R", customer: "Customer B", lineGroup: "SMT + Wave", stations: { "Solder Paste (SPI)": "Yes", "Pick & Place (SMT)": "Yes", "Reflow Oven": "Yes", "AOI (Post-Reflow)": "Yes", "Wave Solder (DIP)": "Yes", "Selective Solder": "No", "Router / Depanel": "No", "ICT / FCT Test": "Yes" } },
+      { id: 6, model: "PCBA-5008-T", customer: "Customer D", lineGroup: "SMT Basic", stations: { "Solder Paste (SPI)": "Yes", "Pick & Place (SMT)": "Yes", "Reflow Oven": "Yes", "AOI (Post-Reflow)": "No", "Wave Solder (DIP)": "No", "Selective Solder": "No", "Router / Depanel": "Yes", "ICT / FCT Test": "No" } }
+    ];
+
+    let models = JSON.parse(localStorage.getItem("pcba_station_routing_v1")) || JSON.parse(JSON.stringify(DEFAULT_MODELS));
+
+    function saveToStorage() {
+      localStorage.setItem("pcba_station_routing_v1", JSON.stringify(models));
+    }
+
+    function initHeadersAndFilters() {
+      const headerRow = document.getElementById("tableHeaderRow");
+      headerRow.innerHTML = `
+        <th class="left">Model / PCBA No.</th>
+        <th>Customer</th>
+        <th>Line Group</th>
+        ${STATIONS.map(s => `<th>${s}</th>`).join("")}
+        <th>Active</th>
+        <th class="left">Process Flow Summary</th>
+        <th>Action</th>
+      `;
+
+      const stationFilter = document.getElementById("stationFilter");
+      STATIONS.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = `Requires: ${s} = Yes`;
+        stationFilter.appendChild(opt);
+      });
+
+      const modalGrid = document.getElementById("modalStationInputs");
+      modalGrid.innerHTML = STATIONS.map((s, idx) => `
+        <div class="station-item">
+          <span>${s}</span>
+          <select id="modal_st_${idx}" class="yn-select is-no" onchange="updateSelectStyle(this)">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      `).join("");
+    }
+
+    function updateSelectStyle(selectEl) {
+      if (selectEl.value === "Yes") {
+        selectEl.classList.remove("is-no");
+        selectEl.classList.add("is-yes");
+      } else {
+        selectEl.classList.remove("is-yes");
+        selectEl.classList.add("is-no");
+      }
+    }
+
+    function refreshCustomerDropdown() {
+      const custFilter = document.getElementById("customerFilter");
+      const currentVal = custFilter.value;
+      const customers = [...new Set(models.map(m => m.customer).filter(Boolean))].sort();
+      custFilter.innerHTML = `<option value="ALL">All Customers</option>` +
+        customers.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (customers.includes(currentVal)) custFilter.value = currentVal;
+    }
+
+    function updateStationValue(id, station, value) {
+      const item = models.find(m => m.id === id);
+      if (item) {
+        item.stations[station] = value === "Yes" ? "Yes" : "No";
+        saveToStorage();
+        renderTable();
+      }
+    }
+
+    function updateField(id, field, value) {
+      const item = models.find(m => m.id === id);
+      if (item) {
+        item[field] = value.trim();
+        saveToStorage();
+        refreshCustomerDropdown();
+      }
+    }
+
+    function deleteModel(id) {
+      models = models.filter(m => m.id !== id);
+      saveToStorage();
+      renderTable();
+    }
+
+    function renderTable() {
+      refreshCustomerDropdown();
+      const search = document.getElementById("searchInput").value.toLowerCase();
+      const stFilter = document.getElementById("stationFilter").value;
+      const custFilter = document.getElementById("customerFilter").value;
+
+      const filtered = models.filter(m => {
+        const matchesSearch = m.model.toLowerCase().includes(search) ||
+                              (m.customer || "").toLowerCase().includes(search) ||
+                              (m.lineGroup || "").toLowerCase().includes(search);
+        const matchesStation = stFilter === "ALL" || m.stations[stFilter] === "Yes";
+        const matchesCust = custFilter === "ALL" || m.customer === custFilter;
+        return matchesSearch && matchesStation && matchesCust;
+      });
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      filtered.forEach(m => {
+        const activeStations = STATIONS.filter(s => m.stations[s] === "Yes");
+        const flowHtml = activeStations.length > 0
+          ? activeStations.map(s => `<span class="flow-tag">${s}</span>`).join(`<span class="flow-arrow">→</span>`)
+          : `<span style="color:#94a3b8; font-style:italic;">No active stations</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="left"><input class="cell-input" style="font-weight:700;" value="${m.model}" onchange="updateField(${m.id}, 'model', this.value)" /></td>
+          <td><input class="cell-input" style="text-align:center;" value="${m.customer || ''}" onchange="updateField(${m.id}, 'customer', this.value)" /></td>
+          <td><input class="cell-input" style="text-align:center;" value="${m.lineGroup || ''}" onchange="updateField(${m.id}, 'lineGroup', this.value)" /></td>
+          ${STATIONS.map(s => {
+            const val = m.stations[s] === "Yes" ? "Yes" : "No";
+            const cls = val === "Yes" ? "is-yes" : "is-no";
+            return `
+              <td>
+                <select class="yn-select ${cls}" onchange="updateStationValue(${m.id}, '${s}', this.value)">
+                  <option value="Yes" ${val === "Yes" ? "selected" : ""}>Yes</option>
+                  <option value="No" ${val === "No" ? "selected" : ""}>No</option>
+                </select>
+              </td>
+            `;
+          }).join("")}
+          <td><span class="count-badge">${activeStations.length} / ${STATIONS.length}</span></td>
+          <td class="left"><div class="flow-tags">${flowHtml}</div></td>
+          <td><button class="btn-danger" onclick="deleteModel(${m.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("statsPills").innerHTML = `
+        <span class="pill">Showing: ${filtered.length} / ${models.length} Models</span>
+      `;
+    }
+
+    function openModal() {
+      document.getElementById("newModel").value = "";
+      document.getElementById("newCustomer").value = "";
+      document.getElementById("newLineGroup").value = "";
+      STATIONS.forEach((_, idx) => {
+        const el = document.getElementById(`modal_st_${idx}`);
+        el.value = "No";
+        updateSelectStyle(el);
+      });
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("addModal").classList.remove("open");
+    }
+
+    function saveNewModel() {
+      const modelName = document.getElementById("newModel").value.trim();
+      if (!modelName) {
+        alert("Please enter a Model / PCBA No.");
+        return;
+      }
+      const customer = document.getElementById("newCustomer").value.trim();
+      const lineGroup = document.getElementById("newLineGroup").value.trim();
+      const stationMap = {};
+      STATIONS.forEach((s, idx) => {
+        stationMap[s] = document.getElementById(`modal_st_${idx}`).value;
+      });
+
+      models.unshift({
+        id: Date.now(),
+        model: modelName,
+        customer,
+        lineGroup,
+        stations: stationMap
+      });
+      saveToStorage();
+      closeModal();
+      renderTable();
+    }
+
+    function exportCSV() {
+      const headers = ["Model / PCBA No.", "Customer", "Line Group", ...STATIONS, "Active Stations", "Process Flow Summary"];
+      const rows = models.map(m => {
+        const active = STATIONS.filter(s => m.stations[s] === "Yes");
+        return [
+          `"${m.model}"`,
+          `"${m.customer || ""}"`,
+          `"${m.lineGroup || ""}"`,
+          ...STATIONS.map(s => m.stations[s] === "Yes" ? "Yes" : "No"),
+          active.length,
+          `"${active.join(" -> ")}"`
+        ].join(",");
+      });
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", "PCBA_Station_Routing_Masterlist.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return;
+        const headers = lines[0].split(",").map(h => h.replace(/^"|"$/g, "").trim());
+        const imported = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+          if (!cols[0]) continue;
+          const stObj = {};
+          STATIONS.forEach((st, idx) => {
+            const hIdx = headers.findIndex(h => h.toLowerCase() === st.toLowerCase());
+            const rawVal = hIdx !== -1 ? cols[hIdx] : cols[3 + idx];
+            stObj[st] = (rawVal && rawVal.toLowerCase() === "yes") ? "Yes" : "No";
+          });
+          imported.push({
+            id: Date.now() + i,
+            model: cols[0],
+            customer: cols[1] || "",
+            lineGroup: cols[2] || "",
+            stations: stObj
+          });
+        }
+        if (imported.length > 0) {
+          models = imported;
+          saveToStorage();
+          renderTable();
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      models = JSON.parse(JSON.stringify(DEFAULT_MODELS));
+      saveToStorage();
+      renderTable();
+    }
+
+    initHeadersAndFilters();
+    renderTable();
+  </script>
+</body>
+</html>
